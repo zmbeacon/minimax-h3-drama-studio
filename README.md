@@ -34,6 +34,17 @@
 
 ---
 
+## 🎞️ Visual Showcase (Generated 100% with MiniMax H3 on Colab Pro A100 40GB)
+
+> Zero local weights, zero manual node wiring — all frames below were generated end-to-end by an AI agent following `skills/h3-drama-director/SKILL.md`.
+
+| Wuxia Action Drama — Character, Costume & Wound Consistency (59s) | Modern Campus Slice-of-Life — Multi-Scene Identity Lock (60s) |
+| :---: | :---: |
+| ![Wuxia Action Drama Showcase](./assets/demo_wuxia_drama.jpg) | ![Campus Drama Showcase](./assets/demo_campus_drama.jpg) |
+| *Rainy ruined temple establishing shot + consistent crimson-robed swordswoman, left-shoulder injury & dynamic combat across cuts.* | *Consistent protagonist identity, glasses, and hoodie across dorm dawn, sunlit library, rainy night study, and golden campus sunrise.* |
+
+---
+
 ## 🏗️ Architecture
 
 ```mermaid
