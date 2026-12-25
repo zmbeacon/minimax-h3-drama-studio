@@ -2,7 +2,7 @@
 
 # 🎬 MiniMax H3 Drama Studio
 
-**开源 AI Agent Skill + Google Colab Pro（A100）ComfyUI 云端制片流水线：用自然语言一句话或小说片段，全自动生成人物一致、带拟音/配音/配乐/字幕的短剧与长片。**
+**开源 AI Agent Skill + ComfyUI 云端制片流水线：充分利用 Google AI Pro（Gemini Pro）/ Ultra 会员附赠的 Colab A100 计算单元与云盘空间，一句话或小说片段全自动生成连贯有声短剧与长片。**
 
 [English](./README.md) | [简体中文](./README_CN.md)
 
@@ -20,12 +20,17 @@
 
 **MiniMax H3 Drama Studio** 是一套面向 **Claude Code、OpenAI Codex、Antigravity、Cursor** 等 AI Agent 的开源视频与短剧制片套件（标准 `SKILL.md` + 云端/本地 Python 引擎）。
 
+### 🌟 最大核心亮点：把你的 Google AI Pro / Ultra 会员权益用到极致！
+如果你已经订阅了 **Google AI Pro（Gemini Pro）** 或 **Google AI Ultra（Gemini Ultra）** 会员，账户里其实自带**每月赠送的 Google Colab 计算单元（可直接开启 A100 显卡）**和**大容量 Google Drive 云盘**——很多人平时只用来聊天写代码，这些昂贵的 GPU 算力额度白白闲置过期。
+
+本项目正是为了**把会员附赠的闲置算力与云盘空间最大化利用起来**：不需要花几万元买本地大显存显卡，也不需要额外按秒充值商业闭源视频 API，直接在聊天框用自然语言指挥云端 A100 跑开源 **MiniMax H3**，实现“一份会员订阅 = 私人 AI 影视制片厂”！
+
 目前开源 AI 短剧项目大多停留在两个极端：
 - **纯提示词 Skill 派**：只写剧本和分镜文档，不管真开显卡、不管下几十 GB 模型、不管把 MP4 真正剪出来；
 - **重型本地/商业 API 派**：要么要求本地配几万元大显存显卡，要么按秒烧钱调商业闭源 API。
 
 本项目打通了个人创作者的高性价比完整闭环：
-- 💻 **普通电脑即可驱动**：重活全部放 **Google Colab Pro（A100 40G/80G 自动适配）** 与 **Google Drive** 云端完成，模型与毛片零本地流量消耗，本地只收过审终片。
+- 💎 **会员权益最大化利用**：直接复用 **Google AI Pro / Ultra 会员附赠的 Colab 计算单元（A100 40G/80G 自动适配）** 与 Google Drive 云盘（也同样支持单独订阅 Colab Pro），模型与毛片全放云端、零本地流量消耗，本地只收过审终片。
 - 🎭 **人物与场景前后一致**：支持 `MiniMax-H3-Image` 高清定妆与战损/换装编辑 + `FastH3 OmniRef` 多图参考锁人锁景 + `FL2VA` 首尾帧无缝续拍 + 官方 `1.5×` 3D 潜空间超分（原声保持同步）。
 - 🎞️ **电影级三轨剪辑**：每镜独立控制转场（同景真无损硬切 `cut` / 跨时空 `dissolve` / 章节 `dip_black` + J-Cut 声音抢跑）、并发配音、人声压低 BGM、Rec.709 色彩统一与清晰中文字幕。
 - 🛡️ **客观两级质检门禁**：云端每镜仅回传 **~100 KB 六宫格 + 音频遥测** 初检；剪辑器直出客观体检指标（0 字幕重叠、`atempo <= 1.15`）+ 6 条一票否决红线 + 最多 2 次自动返工升级（第 2 次换景别绕开模型弱点，废片自动归档 `04_qc_and_rejected/`）。
@@ -61,7 +66,7 @@
 ## 🚀 4 步快速上手
 
 ### 1. 环境要求
-- **Google Colab Pro** + **Google Drive**（建议预留 ≥ 120 GB 空间永久缓存 ~94 GB 官方模型）
+- **Google AI Pro（Gemini Pro）或 Google AI Ultra（Gemini Ultra）会员**（直接利用会员附赠的每月 Colab 计算单元与大容量 Google Drive，建议预留 ≥ 120 GB 缓存 ~94 GB 官方模型；也兼容独立订阅的 Google Colab Pro）
 - 本地 **Python 3.11+**、[`uv`](https://docs.astral.sh/uv/)、**FFmpeg**
 - 支持 `SKILL.md` 的 AI Agent（Antigravity / Claude Code / OpenAI Codex / Cursor）
 

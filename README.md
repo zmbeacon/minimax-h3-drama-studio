@@ -2,7 +2,7 @@
 
 # 🎬 MiniMax H3 Drama Studio
 
-**Open-source AI Agent Skill & Colab Pro (A100) ComfyUI pipeline turning one-liners or novels into consistent, voiced, subtitled short dramas and long-form films.**
+**Open-source AI Agent Skill & ComfyUI pipeline that turns the Colab A100 compute units bundled with your Google AI Pro / Ultra (or Colab Pro) subscription into a full MiniMax H3 short-drama & film studio.**
 
 [English](./README.md) | [简体中文](./README_CN.md)
 
@@ -19,7 +19,11 @@
 
 ## 💡 What Is MiniMax H3 Drama Studio?
 
-**MiniMax H3 Drama Studio** is a production-ready **AI Agent Skill (`SKILL.md`) + Cloud/Local Python Engine** compatible with **Claude Code, OpenAI Codex, Antigravity, and Cursor**. Describe a scene or paste a novel excerpt in plain language—your agent plans the storyboard, locks character/scene identity, drives open-weight **MiniMax H3** on **Google Colab Pro (A100 40G/80G)** via official **ComfyUI**, runs automated two-stage quality checks, and delivers a broadcast-clean MP4 with synced SFX, voiceover, ducked BGM, and subtitles.
+**MiniMax H3 Drama Studio** is a production-ready **AI Agent Skill (`SKILL.md`) + Cloud/Local Python Engine** compatible with **Claude Code, OpenAI Codex, Antigravity, and Cursor**.
+
+**Core Highlight — Maximize Your Google AI Pro / Ultra Subscription:** If you already subscribe to **Google AI Pro (Gemini Pro)** or **Google AI Ultra (Gemini Ultra)**, your plan includes bundled **Google Colab compute units (A100 GPU)** and generous **Google Drive cloud storage** that often go unused. This project turns those included subscription perks into an end-to-end open-weight **MiniMax H3** video & short-drama studio—no expensive local GPU and no extra per-second commercial video API bills.
+
+Just describe a scene or paste a novel excerpt in plain language—your agent plans the storyboard, locks character/scene identity, drives official **ComfyUI + MiniMax H3** on Colab A100 (40G/80G), runs automated two-stage quality checks, and delivers a broadcast-clean MP4 with synced SFX, voiceover, ducked BGM, and subtitles.
 
 ### Why This Pipeline? (3-Way Comparison)
 
@@ -27,7 +31,7 @@
 | :--- | :---: | :---: | :---: |
 | Script, Storyboard & Continuity Rules | ✅ | ✅ | ✅ |
 | Real End-to-End Video Rendering & Assembly | ❌ Text only | ✅ | ✅ |
-| No Expensive Local GPU Required | ✅ | ❌ Needs 24–80GB GPU or costly per-sec API | ✅ **Runs on Colab Pro A100 (~9.6 CU/hr)** |
+| Zero Extra Hardware / Video API Bills | ✅ | ❌ Needs 24–80GB GPU or costly per-sec API | ✅ **Reuses Google AI Pro / Ultra bundled Colab A100 units (~9.6 CU/hr)** |
 | Open-Weight MiniMax H3 (Full Directorial Control) | ❌ | ⚠️ Often closed APIs | ✅ **Official `Comfy-Org` + `FastH3 OmniRef`** |
 | Zero Local Storage Bloat & Low Bandwidth | ✅ | ❌ Heavy local weights | ✅ **Models/raws stay on Google Drive; 100 KB QC sheets** |
 | Security-Hardened Remote Tunnel | N/A | ⚠️ Often exposes raw port `8188` | ✅ **256-bit ephemeral token, no `/docs`, path-jail** |
@@ -96,7 +100,7 @@ flowchart LR
 ## 🚀 Quick Start
 
 ### 1. Prerequisites
-- **Google Colab Pro** + **Google Drive** (≥ 120 GB free space recommended for full ~94 GB model cache)
+- **Google AI Pro (Gemini Pro) / Google AI Ultra (Gemini Ultra)** subscription (uses your included monthly Colab compute units & Google Drive storage) — or a standalone **Google Colab Pro** plan with ≥ 120 GB Google Drive space
 - Local **Python 3.11+**, [`uv`](https://docs.astral.sh/uv/), and **FFmpeg**
 - An Agent supporting `SKILL.md` (**Claude Code**, **OpenAI Codex**, **Antigravity**, or **Cursor**)
 
