@@ -1,0 +1,39 @@
+# --- Secrets & Personal Config (NEVER COMMIT!) ---
+.session_state.json
+.last_handshake.json
+config.json
+config.local.json
+.env
+.env.*
+*.pem
+*.key
+
+# --- Generated Media & Large Binaries (Keep Repo Lightweight!) ---
+outputs/
+workspace/
+exports/
+previews/
+bgm_cache/
+bin/
+*.mp4
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.safetensors
+*.ckpt
+*.pt
+*.webp
+*_qc.jpg
+*_lastframe.png
+
+# --- Python & OS Junk ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+*.log

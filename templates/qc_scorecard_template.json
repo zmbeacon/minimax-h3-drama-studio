@@ -1,0 +1,22 @@
+{
+  "_template_info": "客观程序硬检 + 6 条一票否决红线验收表（防死循环：单镜最多自动返工 2 次，第 2 次必须改景别绕开模型弱点，仍不过停卡交用户拍板）",
+  "project_name": "",
+  "chapter_or_version": "v1",
+  "objective_checks": {
+    "subtitle_overlaps": 0,
+    "max_atempo": 1.0,
+    "audio_flag": "healthy",
+    "sample_rate": 48000,
+    "pass_objective_checks": false
+  },
+  "six_redlines_zero_tolerance": {
+    "1_identity_and_anatomy_ok": true,
+    "2_no_unwanted_cut_or_fake_dissolve": true,
+    "3_av_sync_and_no_ghost_voice": true,
+    "4_voice_natural_bgm_ducked": true,
+    "5_subtitles_clean_no_cutoff": true,
+    "6_matches_script_plot": true
+  },
+  "rework_log": [],
+  "final_verdict": "PASS | REWORK | ESCALATE_TO_USER"
+}
