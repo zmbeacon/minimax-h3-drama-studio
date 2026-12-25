@@ -1,0 +1,3 @@
+# Local controller scripts use Python 3.11+ standard library only (zero heavy local dependencies!).
+# Optional: needed only if running local FFmpeg fallback voiceover assembly without `uvx`:
+edge-tts>=6.1.0

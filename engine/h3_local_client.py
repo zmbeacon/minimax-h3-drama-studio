@@ -16,8 +16,27 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 
-STUDIO_ROOT = Path(os.environ.get("H3_STUDIO_ROOT", str(Path(__file__).resolve().parent.parent / "workspace")))
-STATE_FILE = Path(__file__).resolve().parent.parent / ".session_state.json"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _resolve_studio_root() -> Path:
+    if os.environ.get("H3_STUDIO_ROOT"):
+        return Path(os.environ["H3_STUDIO_ROOT"])
+    cfg_path = REPO_ROOT / "config.json"
+    if cfg_path.exists():
+        try:
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+            sr = cfg.get("studio_root")
+            if sr:
+                p = Path(sr)
+                return p if p.is_absolute() else (REPO_ROOT / p).resolve()
+        except Exception:
+            pass
+    return REPO_ROOT / "workspace"
+
+
+STUDIO_ROOT = _resolve_studio_root()
+STATE_FILE = REPO_ROOT / ".session_state.json"
 
 
 def load_state() -> dict:

@@ -25,9 +25,28 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 
-STUDIO_ROOT = Path(os.environ.get("H3_STUDIO_ROOT", str(Path(__file__).resolve().parent.parent / "workspace")))
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _resolve_studio_root() -> Path:
+    if os.environ.get("H3_STUDIO_ROOT"):
+        return Path(os.environ["H3_STUDIO_ROOT"])
+    cfg_path = REPO_ROOT / "config.json"
+    if cfg_path.exists():
+        try:
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+            sr = cfg.get("studio_root")
+            if sr:
+                p = Path(sr)
+                return p if p.is_absolute() else (REPO_ROOT / p).resolve()
+        except Exception:
+            pass
+    return REPO_ROOT / "workspace"
+
+
+STUDIO_ROOT = _resolve_studio_root()
 TOOLS_DIR = Path(__file__).resolve().parent
-STATE_FILE = Path(__file__).resolve().parent.parent / ".session_state.json"
+STATE_FILE = REPO_ROOT / ".session_state.json"
 
 sys.path.insert(0, str(TOOLS_DIR))
 from h3_workflow_builder import build_fl2va_workflow, build_ref2va_workflow, build_h3_image_workflow
@@ -382,7 +401,7 @@ def run_episode(
     # --- Stage 3: Cloud 3-Layer Cinema Assembly (with zero-clutter local fallback) ---
     if not skip_assemble:
         ver = len(manifest.get("exports", [])) + 1
-        out_name = f"{proj_name}_成片_v{ver}.mp4"
+        out_name = f"{proj_name}_final_v{ver}.mp4"
         shot_specs = []
         for shot in shots_cfg:
             sid = int(shot["id"])
@@ -438,13 +457,24 @@ def run_episode(
                     download_drive_file(manifest["shots"][skey]["drive_rel"], raw_dir / f"{skey}.mp4")
                 local_mp4 = local_proj / out_name
                 local_srt = local_proj / f"{Path(out_name).stem}.srt"
+                bgm_args = []
+                if ep.get("bgm_drive_rel"):
+                    bgm_tmp = tmp_base / Path(ep["bgm_drive_rel"]).name
+                    download_drive_file(ep["bgm_drive_rel"], bgm_tmp)
+                    bgm_args = ["--bgm-file", str(bgm_tmp)]
+                py_cmd = (
+                    ["uvx", "--with", "edge-tts", "python"]
+                    if shutil.which("uvx")
+                    else [sys.executable]
+                )
                 subprocess.run([
-                    "uvx", "--with", "edge-tts", "python", str(TOOLS_DIR / "cinema_assembler.py"),
+                    *py_cmd, str(TOOLS_DIR / "cinema_assembler.py"),
                     "--episode", str(episode_path),
                     "--raw-dir", str(raw_dir),
                     "--work-dir", str(work_dir),
                     "--out-mp4", str(local_mp4),
                     "--out-srt", str(local_srt),
+                    *bgm_args,
                 ], check=True)
                 manifest.setdefault("exports", []).append({"local_path": str(local_mp4), "srt_path": str(local_srt)})
                 save_manifest()

@@ -21,7 +21,10 @@
 
 ### 1. 启动本地安全桥接并打开一键笔记本
 ```powershell
+# Windows:
 powershell -ExecutionPolicy Bypass -File "./engine/start_colab_bridge.ps1"
+# macOS / Linux:
+bash ./engine/start_colab_bridge.sh
 ```
 引导用户在 Colab 选 **A100 GPU**（40G/80G 均自动适配）→ 点工具栏 **「全部运行」**（首次允许挂载云盘）。
 

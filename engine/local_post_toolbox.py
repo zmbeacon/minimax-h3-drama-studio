@@ -32,10 +32,11 @@ def has_nvenc() -> bool:
 
 def burn_subtitles(video: Path, srt: Path, out: Path, font_size: int = 20):
     srt_esc = srt.resolve().as_posix().replace(":", "\\:")
+    default_font = "Microsoft YaHei" if sys.platform == "win32" else ("PingFang SC" if sys.platform == "darwin" else "Noto Sans CJK SC")
     enc = ["-c:v", "h264_nvenc", "-cq", "19", "-preset", "p5"] if has_nvenc() else ["-c:v", "libx264", "-crf", "18", "-preset", "medium"]
     cmd = [
         "ffmpeg", "-y", "-i", str(video),
-        "-vf", f"subtitles='{srt_esc}':force_style='FontSize={font_size},PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,MarginV=28'",
+        "-vf", f"subtitles='{srt_esc}':force_style='FontName={default_font},FontSize={font_size},PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,MarginV=28'",
         *enc, "-c:a", "copy", str(out)
     ]
     subprocess.run(cmd, check=True)

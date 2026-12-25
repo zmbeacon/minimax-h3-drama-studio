@@ -302,6 +302,18 @@ def assemble(episode_path: Path, raw_dir: Path, work_dir: Path, out_mp4: Path, o
             "-i", str(sfx_master), "-i", str(vo_master), "-i", str(bgm_file),
             "-filter_complex", fc, "-map", "[aout]", "-ar", "48000", "-ac", "2", "-c:a", "aac", "-b:a", "192k", str(master_audio),
         ])
+    elif bgm_file and bgm_file.exists():
+        fade_out_st = max(0.0, total_dur - 3.0)
+        fc = (
+            f"[1:a]aloop=loop=-1:size=2e+09,atrim=0:{total_dur:.3f},aresample=48000,aformat=channel_layouts=stereo,"
+            f"loudnorm=I=-19:TP=-2:LRA=11,volume={bgm_volume:.2f},"
+            f"afade=t=in:st=0:d=1.5,afade=t=out:st={fade_out_st:.3f}:d=3.0[bgm];"
+            f"[0:a][bgm]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[aout]"
+        )
+        run_ffmpeg([
+            "-i", str(sfx_master), "-i", str(bgm_file),
+            "-filter_complex", fc, "-map", "[aout]", "-ar", "48000", "-ac", "2", "-c:a", "aac", "-b:a", "192k", str(master_audio),
+        ])
     elif vo_items:
         run_ffmpeg([
             "-i", str(sfx_master), "-i", str(vo_master),
@@ -311,14 +323,15 @@ def assemble(episode_path: Path, raw_dir: Path, work_dir: Path, out_mp4: Path, o
     else:
         run_ffmpeg(["-i", str(sfx_master), "-ar", "48000", "-ac", "2", "-c:a", "aac", "-b:a", "192k", str(master_audio)])
 
-    # 7. Write SRT and burn crisp Microsoft YaHei Chinese subtitles into final MP4
+    # 7. Write SRT and burn crisp OS-appropriate CJK subtitles into final MP4
     if srt_blocks:
         out_srt.write_text("\n".join(srt_blocks), encoding="utf-8")
         srt_ascii = work_dir / "subs.srt"
         srt_ascii.write_text("\n".join(srt_blocks), encoding="utf-8")
         srt_esc = srt_ascii.resolve().as_posix().replace(":", "\\:")
+        default_font = "Microsoft YaHei" if sys.platform == "win32" else ("PingFang SC" if sys.platform == "darwin" else "Noto Sans CJK SC")
         style = (
-            "FontName=Microsoft YaHei,FontSize=18,Bold=0,"
+            f"FontName={default_font},FontSize=18,Bold=0,"
             "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BackColour=&H64000000,"
             "BorderStyle=1,Outline=2,Shadow=1,MarginV=22"
         )

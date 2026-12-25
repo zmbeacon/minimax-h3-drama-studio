@@ -135,10 +135,12 @@ Copy `skills/h3-drama-director/` into your agent's skill directory:
 │   ├── drama_pipeline.py              # End-to-end pipeline (resume, --redo-shots, rejected archive, local anchors)
 │   ├── cinema_assembler.py            # Zero-clutter FFmpeg/NVENC fallback assembler with concurrent TTS
 │   ├── local_post_toolbox.py          # Zero-CU offline SRT burn-in, ffprobe, and 1080p sharpening
-│   └── start_colab_bridge.ps1         # Windows one-click bridge launcher
+│   ├── start_colab_bridge.ps1         # Windows one-click bridge launcher
+│   └── start_colab_bridge.sh          # macOS / Linux one-click bridge launcher
 ├── notebooks/H3_Drama_Studio_Colab.ipynb
 ├── templates/                         # 1-min, 5-min, 10-60 min series & objective QC templates
 ├── config.example.json
+├── requirements.txt
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 └── LICENSE
