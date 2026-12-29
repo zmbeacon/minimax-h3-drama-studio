@@ -1,0 +1,184 @@
+{
+  "aspect": "landscape",
+  "assets": {
+    "booth": {
+      "design": "Weathered island lighthouse switchboard booth. Brass breaker at frame left, rain-streaked window right.",
+      "kind": "location",
+      "name": "控制室"
+    },
+    "lin": {
+      "delivery": "softly but urgently",
+      "description": "the young adult female technician in an amber raincoat",
+      "design": "Casting portrait of an adult East Asian woman, short dark hair, translucent amber raincoat, neutral background.",
+      "kind": "actor",
+      "name": "林"
+    },
+    "port": {
+      "design": "Wide reference of an island beacon, harbour and small ferry at twilight.",
+      "kind": "location",
+      "name": "夜港"
+    },
+    "shan": {
+      "delivery": "calmly in a gravelly low voice",
+      "description": "the older male keeper with grey hair wearing a dark teal uniform",
+      "design": "Older East Asian male lighthouse keeper with silver hair and a dark teal uniform, neutral background.",
+      "kind": "actor",
+      "name": "老单"
+    }
+  },
+  "chapters": [
+    {
+      "id": "C01",
+      "shots": [
+        {
+          "beat": "晚班轮渡离岸，远处信号塔突然熄灭。",
+          "frames": 110,
+          "id": "S01",
+          "mode": "reference",
+          "overlap": 10,
+          "quality": "draft",
+          "scene": "port",
+          "size": "wide",
+          "sound": "Harbour water and one low ship horn.",
+          "speech": {
+            "mode": "ambience"
+          },
+          "transition": "dissolve",
+          "visual": "A ferry eases away. The island beacon goes dark in the blue dusk."
+        },
+        {
+          "axis": "A",
+          "beat": "林抬眼看向窗边的老单。",
+          "frames": 108,
+          "id": "S02",
+          "mode": "reference",
+          "positions": {
+            "lin": {
+              "facing": "right",
+              "look": "amber raincoat",
+              "zone": "console left"
+            },
+            "shan": {
+              "facing": "left",
+              "look": "dark teal uniform",
+              "zone": "window right"
+            }
+          },
+          "scene": "booth",
+          "size": "medium",
+          "sound": "Gentle rain on a steel roof.",
+          "speech": {
+            "actor": "lin",
+            "cue_in": 10,
+            "cue_out": 99,
+            "mode": "native",
+            "text": "最后一班船，还看得见吗？"
+          },
+          "visual": "A technician in amber looks up from the brass switch and turns to her colleague. Blue sidelighting."
+        },
+        {
+          "axis": "A",
+          "beat": "老单把手放到开关旁。",
+          "frames": 104,
+          "id": "S03",
+          "mode": "reference",
+          "positions": {
+            "lin": {
+              "facing": "right",
+              "look": "amber raincoat",
+              "zone": "console left"
+            },
+            "shan": {
+              "facing": "left",
+              "look": "dark teal uniform",
+              "zone": "window right"
+            }
+          },
+          "scene": "booth",
+          "size": "close",
+          "speech": {
+            "actor": "shan",
+            "cue_in": 10,
+            "cue_out": 95,
+            "mode": "native",
+            "text": "再亮一次，他们就知道了。"
+          },
+          "visual": "Close on the older keeper. He rests a hand beside the switch, eyes on the technician."
+        }
+      ],
+      "title": "断电"
+    },
+    {
+      "id": "C02",
+      "shots": [
+        {
+          "axis": "A",
+          "beat": "两人同时推合开关。",
+          "frames": 72,
+          "id": "S04",
+          "mode": "reference",
+          "positions": {
+            "lin": {
+              "facing": "right",
+              "look": "amber raincoat",
+              "zone": "console left"
+            },
+            "shan": {
+              "facing": "left",
+              "look": "dark teal uniform",
+              "zone": "window right"
+            }
+          },
+          "scene": "booth",
+          "size": "detail",
+          "sound": "Contact click and electrical hum.",
+          "speech": {
+            "mode": "ambience"
+          },
+          "speed": 1.125,
+          "trim": 6,
+          "visual": "Two sleeves enter on opposite sides and slide the brass lever forward together. Track the lever, ending on a tiny lit dial."
+        },
+        {
+          "beat": "仪表指针稳定在绿色区域。",
+          "frames": 82,
+          "from": "S04",
+          "id": "S05",
+          "mode": "continue",
+          "scene": "booth",
+          "size": "detail",
+          "sound": "A relay closes.",
+          "speech": {
+            "mode": "ambience"
+          },
+          "visual": "Continue from the lit dial. The needle steadies in the green zone as the glass fills with warm light."
+        },
+        {
+          "beat": "远方闪了两次回灯。",
+          "fade_out": 16,
+          "frames": 110,
+          "id": "S06",
+          "mode": "reference",
+          "scene": "port",
+          "size": "wide",
+          "sound": "Gentle waves.",
+          "speech": {
+            "cue_in": 6,
+            "cue_out": 90,
+            "mode": "voiceover",
+            "source": "system",
+            "text": "海面上，传来了回答。"
+          },
+          "visual": "The island beacon and the ferry exchange two quick flashes across the open water. The horizon settles into silence."
+        }
+      ],
+      "title": "回灯"
+    }
+  ],
+  "concept": "海岛信号塔断电。新人与老守塔人合力点亮灯塔，回应夜班渡轮。",
+  "id": "last_ferry",
+  "language": "Chinese",
+  "schema": 2,
+  "style": "Cinematic coastal dusk. Muted teal shadows, warm amber practical lights, light mist.",
+  "title": "末班渡轮"
+}

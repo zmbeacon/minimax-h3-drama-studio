@@ -1,0 +1,270 @@
+{
+  "schema": 2,
+  "id": "one_minute",
+  "title": "留一分钟",
+  "language": "Chinese",
+  "aspect": "portrait",
+  "concept": "退休站务员把一只慢了一分钟的怀表交给徒弟，解释了自己工作多年的习惯。",
+  "style": "A twilight railway platform, glowing apricot sky and indigo shadows, spare graphic compositions, a brass pocket watch as the recurring motif.",
+  "assets": {
+    "platform": {
+      "kind": "location",
+      "name": "南桥站台",
+      "design": "A small railway platform at twilight. A round station clock under the steel canopy, warm light and a single passenger train behind the columns. The station clock reads 18:46."
+    },
+    "an": {
+      "kind": "actor",
+      "name": "安乔",
+      "description": "an adult young station attendant wearing an indigo uniform and cap",
+      "design": "Portrait of an adult woman, short dark hair, indigo station uniform and cap with a gold badge."
+    },
+    "zheng": {
+      "kind": "actor",
+      "name": "郑师傅",
+      "description": "a retired guard with grey hair, ochre jacket and a red scarf",
+      "design": "Portrait of a retired male station guard in an ochre jacket with a red scarf. Silver hair and a kind face."
+    },
+    "watch": {
+      "kind": "prop",
+      "name": "黄铜怀表",
+      "design": "A round brass pocket watch with a cream dial, a small brass loop and a thin vermilion second hand. The watch reads 18:45."
+    }
+  },
+  "chapters": [
+    {
+      "id": "C01",
+      "title": "列车进站",
+      "summary": "站钟与怀表的时间相差一分钟。",
+      "shots": [
+        {
+          "id": "P01",
+          "beat": "晚点的列车终于进站。",
+          "visual": "At a small town station at dusk a train rolls in behind a round platform clock. Light pools under the canopy.",
+          "size": "wide",
+          "mode": "reference",
+          "frames": 120,
+          "scene": "platform",
+          "axis": "A",
+          "speech": {
+            "mode": "ambience"
+          },
+          "sound": "Wheels settling into place and a distant air brake."
+        },
+        {
+          "id": "P02",
+          "beat": "退休的郑师傅走近徒弟，手里攥着一只怀表。",
+          "visual": "The retired guard in an ochre coat walks in from the left, holding a brass pocket watch. His apprentice waits on the right.",
+          "size": "wide",
+          "mode": "reference",
+          "frames": 120,
+          "scene": "platform",
+          "axis": "A",
+          "speech": {
+            "mode": "ambience"
+          },
+          "positions": {
+            "an": {
+              "zone": "right",
+              "facing": "left",
+              "look": "indigo station uniform and cap",
+              "holding": []
+            },
+            "zheng": {
+              "zone": "far left",
+              "facing": "right",
+              "look": "ochre jacket and red scarf",
+              "holding": [
+                "watch"
+              ]
+            }
+          },
+          "end": {
+            "an": {
+              "zone": "right",
+              "facing": "left",
+              "look": "indigo station uniform and cap",
+              "holding": []
+            },
+            "zheng": {
+              "zone": "left",
+              "facing": "right",
+              "look": "ochre jacket and red scarf",
+              "holding": [
+                "watch"
+              ]
+            }
+          },
+          "props": [
+            "watch"
+          ]
+        },
+        {
+          "id": "P03",
+          "beat": "安乔对照站钟，发现怀表总慢一分钟。",
+          "visual": "The younger guard in an indigo cap looks up at the station clock then back to her mentor, genuinely puzzled.",
+          "size": "medium",
+          "mode": "reference",
+          "frames": 120,
+          "scene": "platform",
+          "axis": "A",
+          "speech": {
+            "mode": "native",
+            "actor": "an",
+            "text": "师父，这表怎么慢了一分钟？",
+            "cue_in": 9,
+            "cue_out": 115
+          },
+          "positions": {
+            "an": {
+              "zone": "right",
+              "facing": "left",
+              "look": "indigo station uniform and cap",
+              "holding": []
+            },
+            "zheng": {
+              "zone": "left",
+              "facing": "right",
+              "look": "ochre jacket and red scarf",
+              "holding": [
+                "watch"
+              ]
+            }
+          },
+          "props": [
+            "watch"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "title": "最后一次交班",
+      "summary": "郑师傅把表交给安乔，自己登上末班车。",
+      "shots": [
+        {
+          "id": "P04",
+          "beat": "郑师傅把怀表交到安乔手里。",
+          "visual": "The retired guard holds the watch by its loop and passes it to the apprentice. Their hands meet and pull apart. Keep the watch visible.",
+          "size": "medium",
+          "mode": "reference",
+          "frames": 120,
+          "scene": "platform",
+          "axis": "A",
+          "speech": {
+            "mode": "native",
+            "actor": "zheng",
+            "text": "给赶车的人，留一分钟。",
+            "cue_in": 12,
+            "cue_out": 112
+          },
+          "positions": {
+            "an": {
+              "zone": "right",
+              "facing": "left",
+              "look": "indigo station uniform and cap",
+              "holding": []
+            },
+            "zheng": {
+              "zone": "left",
+              "facing": "right",
+              "look": "ochre jacket and red scarf",
+              "holding": [
+                "watch"
+              ]
+            }
+          },
+          "end": {
+            "an": {
+              "zone": "right",
+              "facing": "left",
+              "look": "indigo station uniform and cap",
+              "holding": [
+                "watch"
+              ]
+            },
+            "zheng": {
+              "zone": "left",
+              "facing": "right",
+              "look": "ochre jacket and red scarf",
+              "holding": []
+            }
+          },
+          "props": [
+            "watch"
+          ]
+        },
+        {
+          "id": "P05",
+          "beat": "秒针仍在走，安乔没有把表拨快。",
+          "visual": "Macro of the same brass pocket watch in the hand of the apprentice. The second hand advances normally.",
+          "size": "detail",
+          "mode": "reference",
+          "frames": 120,
+          "scene": "platform",
+          "axis": "A",
+          "speech": {
+            "mode": "ambience"
+          },
+          "props": [
+            "watch"
+          ],
+          "sound": "Soft clock ticking against a jacket sleeve."
+        },
+        {
+          "id": "P06",
+          "beat": "郑师傅走向车门，安乔留在原地。",
+          "visual": "He walks left toward the waiting train. She stays on the right with the pocket watch.",
+          "size": "wide",
+          "mode": "reference",
+          "frames": 120,
+          "scene": "platform",
+          "axis": "A",
+          "speech": {
+            "mode": "voiceover",
+            "source": "system",
+            "text": "这一次，赶车的人是他。",
+            "cue_in": 9,
+            "cue_out": 105
+          },
+          "positions": {
+            "an": {
+              "zone": "right",
+              "facing": "left",
+              "look": "indigo station uniform and cap",
+              "holding": [
+                "watch"
+              ]
+            },
+            "zheng": {
+              "zone": "left",
+              "facing": "left",
+              "look": "ochre jacket and red scarf",
+              "holding": []
+            }
+          },
+          "end": {
+            "an": {
+              "zone": "right",
+              "facing": "left",
+              "look": "indigo station uniform and cap",
+              "holding": [
+                "watch"
+              ]
+            },
+            "zheng": {
+              "zone": "far left",
+              "facing": "left",
+              "look": "ochre jacket and red scarf",
+              "holding": []
+            }
+          },
+          "props": [
+            "watch"
+          ],
+          "bridge": "上个特写里，郑师傅已向车门转身。",
+          "fade_out": 14
+        }
+      ]
+    }
+  ]
+}

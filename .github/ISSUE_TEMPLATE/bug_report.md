@@ -1,26 +1,23 @@
 ---
-name: Bug Report / 问题反馈
-about: Report a script error, Colab runtime issue, or Skill trigger bug / 报告脚本报错、Colab 连接或 Skill 触发问题
+name: Bug report / 问题反馈
+about: Report a reproducible problem using a fictional sample / 用虚构样例描述可复现的问题
 title: "[Bug] "
 labels: bug
 ---
 
-### Describe the Bug / 问题描述
-<!-- Clear summary of what happened / 简要说明遇到了什么问题 -->
+**Version and environment / 版本与环境**
 
-### Environment / 运行环境
-- **Agent**: (e.g. Antigravity / Claude Code / Codex / Cursor)
-- **Local OS**: (e.g. Windows 11 / macOS / Linux)
-- **Colab GPU**: (e.g. A100 40GB / A100 80GB)
-- **Version / Tag**: (e.g. v1.0.0)
+- Studio version or tag / 版本号
+- Operating system, Python and FFmpeg versions / 系统与工具版本
+- Host and mode (sim, loop, local or h3) / 宿主与轨道
 
-### Steps to Reproduce / 复现步骤
-1. ...
-2. ...
+**Steps to reproduce / 复现步骤**
 
-### Logs (Sanitized!) / 日志（请务必打码脱敏！）
-> ⚠️ **Never paste Bearer tokens, Google Drive Folder IDs, or private emails.**
+Use a bundled example or a small fictional scenario. / 请使用内置样例或虚构内容。
 
-```text
-Paste error log here
-```
+**Expected and actual result / 预期与实际结果**
+
+Include only the relevant error code. / 只需提供相关错误码。
+
+> Remove names, email addresses, tokens, media, personal paths, account data and Drive links. Do not attach a project backup or full logs.
+> 请去掉真实姓名、邮箱、凭据、个人路径、媒体、账号和网盘链接。请勿上传原始日志或工程快照。

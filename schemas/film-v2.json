@@ -1,0 +1,631 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+    },
+    "aspect": {
+      "enum": [
+        "landscape",
+        "portrait",
+        "square"
+      ],
+      "type": "string"
+    },
+    "assets": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "delivery": {
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "design": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "file": {
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "actor",
+              "location",
+              "prop",
+              "voice",
+              "room",
+              "music"
+            ],
+            "type": "string"
+          },
+          "mood": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "references": {
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 0,
+            "type": "array"
+          },
+          "rights": {
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "voice": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "chapters": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+            "type": "string"
+          },
+          "shots": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "axis": {
+                  "enum": [
+                    "A",
+                    "B",
+                    "neutral"
+                  ],
+                  "type": "string"
+                },
+                "beat": {
+                  "maxLength": 600,
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                "bridge": {
+                  "maxLength": 400,
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                "caption": {
+                  "maxLength": 600,
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                "end": {
+                  "additionalProperties": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "action": {
+                        "maxLength": 260,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "facing": {
+                        "enum": [
+                          "left",
+                          "right",
+                          "camera",
+                          "away",
+                          "neutral"
+                        ],
+                        "type": "string"
+                      },
+                      "holding": {
+                        "items": {
+                          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+                          "type": "string"
+                        },
+                        "maxItems": 9,
+                        "minItems": 0,
+                        "type": "array"
+                      },
+                      "look": {
+                        "maxLength": 200,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "zone": {
+                        "maxLength": 100,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "zone",
+                      "facing"
+                    ],
+                    "type": "object"
+                  },
+                  "propertyNames": {
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "fade_out": {
+                  "maximum": 240,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "first": {
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+                  "type": "string"
+                },
+                "frames": {
+                  "maximum": 1440,
+                  "minimum": 6,
+                  "type": "integer"
+                },
+                "from": {
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+                  "type": "string"
+                },
+                "id": {
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+                  "type": "string"
+                },
+                "last": {
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+                  "type": "string"
+                },
+                "mode": {
+                  "enum": [
+                    "text",
+                    "reference",
+                    "continue",
+                    "keyframes"
+                  ],
+                  "type": "string"
+                },
+                "notes": {
+                  "maxLength": 4096,
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                "overlap": {
+                  "maximum": 240,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "positions": {
+                  "additionalProperties": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "action": {
+                        "maxLength": 260,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "facing": {
+                        "enum": [
+                          "left",
+                          "right",
+                          "camera",
+                          "away",
+                          "neutral"
+                        ],
+                        "type": "string"
+                      },
+                      "holding": {
+                        "items": {
+                          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+                          "type": "string"
+                        },
+                        "maxItems": 9,
+                        "minItems": 0,
+                        "type": "array"
+                      },
+                      "look": {
+                        "maxLength": 200,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "zone": {
+                        "maxLength": 100,
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "zone",
+                      "facing"
+                    ],
+                    "type": "object"
+                  },
+                  "propertyNames": {
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "props": {
+                  "items": {
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+                    "type": "string"
+                  },
+                  "maxItems": 9,
+                  "minItems": 0,
+                  "type": "array"
+                },
+                "quality": {
+                  "enum": [
+                    "draft",
+                    "standard"
+                  ],
+                  "type": "string"
+                },
+                "scene": {
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+                  "type": "string"
+                },
+                "seed": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "size": {
+                  "enum": [
+                    "wide",
+                    "medium",
+                    "close",
+                    "detail"
+                  ],
+                  "type": "string"
+                },
+                "sound": {
+                  "maxLength": 800,
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                "speech": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "actor": {
+                      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+                      "type": "string"
+                    },
+                    "asset": {
+                      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+                      "type": "string"
+                    },
+                    "cue_in": {
+                      "maximum": 3600,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "cue_out": {
+                      "maximum": 3600,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "delivery": {
+                      "maxLength": 512,
+                      "minLength": 1,
+                      "pattern": "\\S",
+                      "type": "string"
+                    },
+                    "gain_db": {
+                      "maximum": 12,
+                      "minimum": -30,
+                      "type": "number"
+                    },
+                    "language": {
+                      "enum": [
+                        "Chinese",
+                        "English"
+                      ],
+                      "type": "string"
+                    },
+                    "lead": {
+                      "maximum": 240,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "mode": {
+                      "enum": [
+                        "ambience",
+                        "native",
+                        "voiceover",
+                        "mute"
+                      ],
+                      "type": "string"
+                    },
+                    "source": {
+                      "enum": [
+                        "recording",
+                        "system",
+                        "qwen"
+                      ],
+                      "type": "string"
+                    },
+                    "text": {
+                      "maxLength": 600,
+                      "minLength": 1,
+                      "pattern": "\\S",
+                      "type": "string"
+                    },
+                    "voice_name": {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "pattern": "\\S",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "mode"
+                  ],
+                  "type": "object"
+                },
+                "speed": {
+                  "maximum": 1.35,
+                  "minimum": 0.75,
+                  "type": "number"
+                },
+                "transition": {
+                  "enum": [
+                    "cut",
+                    "dissolve",
+                    "black"
+                  ],
+                  "type": "string"
+                },
+                "trim": {
+                  "maximum": 480,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "visual": {
+                  "maxLength": 4096,
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "beat",
+                "visual",
+                "frames",
+                "mode",
+                "speech"
+              ],
+              "type": "object"
+            },
+            "maxItems": 240,
+            "minItems": 1,
+            "type": "array"
+          },
+          "summary": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "shots"
+        ],
+        "type": "object"
+      },
+      "maxItems": 256,
+      "minItems": 1,
+      "type": "array"
+    },
+    "concept": {
+      "maxLength": 32000,
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+      "type": "string"
+    },
+    "language": {
+      "enum": [
+        "Chinese",
+        "English"
+      ],
+      "type": "string"
+    },
+    "music": {
+      "additionalProperties": false,
+      "properties": {
+        "asset": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+          "type": "string"
+        },
+        "gain_db": {
+          "maximum": 6,
+          "minimum": -60,
+          "type": "number"
+        },
+        "mood": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "offset": {
+          "maximum": 500000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "policy": {
+      "additionalProperties": false,
+      "properties": {
+        "cu_per_hour": {
+          "maximum": 1000,
+          "minimum": 0.001,
+          "type": "number"
+        },
+        "max_edit_cps": {
+          "maximum": 100,
+          "minimum": 2,
+          "type": "number"
+        },
+        "max_gpu_seconds": {
+          "maximum": 86400,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_peak_db": {
+          "maximum": 0,
+          "minimum": -12,
+          "type": "number"
+        },
+        "max_project_cu": {
+          "maximum": 10000,
+          "minimum": 0.001,
+          "type": "number"
+        },
+        "max_shots_per_batch": {
+          "maximum": 240,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_spread_lu": {
+          "maximum": 20,
+          "minimum": 0,
+          "type": "number"
+        },
+        "min_spoken_lufs": {
+          "maximum": -15,
+          "minimum": -60,
+          "type": "number"
+        },
+        "retries": {
+          "maximum": 2,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "room": {
+      "additionalProperties": false,
+      "properties": {
+        "asset": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+          "type": "string"
+        },
+        "gain_db": {
+          "maximum": 6,
+          "minimum": -60,
+          "type": "number"
+        },
+        "mood": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "offset": {
+          "maximum": 500000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "schema": {
+      "const": 2
+    },
+    "style": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 180,
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "title",
+    "aspect",
+    "style",
+    "assets",
+    "chapters"
+  ],
+  "title": "H3 Drama Studio 2 film",
+  "type": "object"
+}

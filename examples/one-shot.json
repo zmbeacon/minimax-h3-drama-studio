@@ -1,0 +1,29 @@
+{
+  "aspect": "landscape",
+  "assets": {},
+  "chapters": [
+    {
+      "id": "C01",
+      "shots": [
+        {
+          "beat": "清晨，一艘小船穿过两岸芦苇。",
+          "frames": 144,
+          "id": "S001",
+          "mode": "text",
+          "quality": "draft",
+          "size": "wide",
+          "speech": {
+            "mode": "ambience"
+          },
+          "visual": "清晨，一艘小船穿过两岸芦苇。"
+        }
+      ],
+      "title": "第 1 章"
+    }
+  ],
+  "concept": "清晨，一艘小船穿过两岸芦苇。",
+  "id": "river",
+  "schema": 2,
+  "style": "Natural film light, one motivated camera movement per shot",
+  "title": "清晨，一艘小船穿过两岸芦苇。"
+}

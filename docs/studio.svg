@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">MiniMax H3 Drama Studio</title>
+  <desc id="desc">A lighthouse overlooks the last ferry. Video and audio tracks run below the illustrated scene.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#102239"/><stop offset=".55" stop-color="#316478"/><stop offset=".85" stop-color="#e8a079"/><stop offset="1" stop-color="#ffdc90"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#0c1829"/><stop offset=".29" stop-color="#0c1829"/><stop offset=".56" stop-color="#0c1829" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#408495"/><stop offset="1" stop-color="#123246"/>
+    </linearGradient>
+    <linearGradient id="light" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#ffe9a5" stop-opacity="0"/><stop offset="1" stop-color="#ffe9a5" stop-opacity=".75"/>
+    </linearGradient>
+    <radialGradient id="aura">
+      <stop stop-color="#ffbc5a" stop-opacity=".6"/><stop offset="1" stop-color="#ffbc5a" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="panel"><rect width="1200" height="320" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#panel)">
+    <path fill="url(#sky)" d="M0 0H1200V210H0z"/>
+    <g fill="#ffefd3">
+      <circle cx="557" cy="59" r="1.2"/><circle cx="614" cy="18" r="1.3"/><circle cx="669" cy="34" r="1.4"/>
+      <circle cx="710" cy="67" r="1"/><circle cx="858" cy="18" r="1.3"/><circle cx="924" cy="47" r="1.3"/>
+      <circle cx="978" cy="30" r="1"/><circle cx="1166" cy="48" r="1.3"/><circle cx="1098" cy="18" r="1.3"/>
+      <path d="M632 56l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM891 61l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/>
+    </g>
+    <circle fill="url(#aura)" cx="800" cy="105" r="108"/>
+    <circle fill="#ffdb97" cx="800" cy="105" r="50"/>
+    <circle fill="#ffeec4" cx="800" cy="103" r="46"/>
+    <path fill="#ffe1bf" opacity=".55" d="M591 109l75-3 28-5 34 5 92 2-20 2zm211 19 91-6 45 5zM1086 84l33-5 32 2 62 2z"/>
+    <path fill="#466175" d="M440 157l107-40 54 29 52-40 79 41 64 16 92-47 47 30 50-6 150-37 65 19v80H440z"/>
+    <path fill="#f6bd8d" d="M600 146l53-40-12 18-9-2-6 10zm258-15 30-15 27 18-26-10-9 7 3-8z"/>
+    <path fill="#28465b" d="M424 148l150-4 49 19 55-26 58 23 79 18 91-22 50-17 48 14 82-23 114 20v44H424z"/>
+    <path fill="url(#sea)" d="M0 177h1200v82H0z"/>
+    <path fill="#203d55" d="M487 171l155-4 117 20-189 7zm713-7-261 23 106 4-63 10 218-2z"/>
+    <g stroke-linecap="round" fill="none">
+      <path stroke="#ffd5a0" stroke-width="3" d="M769 181h47m-23 5h50m-72 5h29m-12 7h51m-89 5h62m-38 8h51m-91 18h48m-10 6h64m-35 7h53"/>
+      <path stroke="#84c2ba" stroke-width="2" d="M617 200h88m192-8h26m-32 21h59m-195 4h26m-99 19h44m-60 7h29m130-15h37m-166-19h25m52 36h26m134-4h37"/>
+    </g>
+    <g fill="#102034">
+      <path d="M709 215h125l-15 13H724zM737 214v-13h63v13zm12-14v-10h30v10z"/>
+      <path stroke="#102034" stroke-width="3" d="M758 196v-17m-8 6h16"/>
+      <path fill="#ffcb75" d="M743 204h9v5h-9zm13 0h9v5h-9zm13 0h9v5h-9zm13 0h9v5h-9zm-28-11h18v4h-18z"/>
+      <path d="M1200 128l-24 10-10 12-43-11-48 20-76 3-31 21-7 20-47 21-21 19-38 13h345z"/>
+    </g>
+    <path fill="#1c3443" d="M1200 172l-31-14-73 16-31-4-45 15 26 4-93 41 156-36-23 21 114-20z"/>
+    <path fill="#09182a" d="M1200 219l-50-4-86 22-50-7-69 20-79 1 60 25h274z"/>
+    <path fill="url(#light)" d="M1025 58L570 17v138l455-91z"/>
+    <path fill="#ffecd1" d="M1014 75h28l12 96h-53z"/>
+    <path fill="#c57860" d="M1031 75h11l12 96h-20z"/>
+    <path fill="#de5745" d="M1012 94l32 8 3 21-38-11zm-6 39 43 12 3 18-48-12z"/>
+    <path fill="#15233a" d="M1006 67h43v9h-43zm6-15h31v16h-31zm-5-2 20-16 21 16zm13 109h10v13h-10zm2-39h4v9h-4z"/>
+    <path stroke="#132838" stroke-width="3" d="M1027 35V20m-24 50V58h49v12"/>
+    <path fill="#ffcd70" d="M1017 53h20v13h-20z"/>
+    <circle fill="url(#aura)" cx="1027" cy="59" r="45"/>
+    <circle fill="#fff2c7" cx="1026" cy="59" r="5"/>
+    <path fill="#ae6049" d="M1052 146l22-16 45 4 11 16-38 5z"/>
+    <path fill="#d9aa78" d="M1056 146l18-14 16 16v19h-34z"/>
+    <path fill="#663e43" d="M1090 148h37v16h-37z"/>
+    <path fill="#ffdf8e" d="M1065 149h8v8h-8zm33 3h8v6h-8zm14 0h8v6h-8z"/>
+    <path stroke="#132638" stroke-width="2" fill="none" d="M704 93q7-3 14 2 4-7 12-7m130-29q7-5 13 2 4-7 10-7"/>
+    <path fill="url(#ink)" d="M0 0h1200v256H0z"/>
+    <path fill="#0b1726" d="M0 253h1200v67H0z"/>
+    <path fill="#20404e" d="M0 253h1200v1H0z"/>
+    <g font-family="Arial,Helvetica,sans-serif">
+      <circle cx="57" cy="50" r="5" fill="#ffbd66"/>
+      <text x="74" y="55" font-size="14" letter-spacing="3.5" fill="#a9dcd3" font-weight="bold">MINIMAX H3</text>
+      <text x="47" y="137" font-size="76" letter-spacing="-3" font-weight="bold" fill="#fffaec">Drama Studio</text>
+      <text x="52" y="183" fill="#cee2e6" font-size="22">Write the scene. Direct the cut.</text>
+      <text x="52" y="224" font-size="13" letter-spacing="2.5" fill="#efc47f">AGENT SKILL    /    LOCAL PREVIEW    /    24 FPS</text>
+    </g>
+    <g fill="#e7ba72">
+      <rect x="51" y="271" width="139" height="12" rx="3"/>
+      <rect x="195" y="271" width="229" height="12" rx="3" opacity=".7"/>
+      <rect x="429" y="271" width="127" height="12" rx="3"/>
+      <rect x="561" y="271" width="201" height="12" rx="3" opacity=".7"/>
+      <rect x="767" y="271" width="165" height="12" rx="3"/>
+      <rect x="937" y="271" width="212" height="12" rx="3" opacity=".7"/>
+    </g>
+    <g fill="#4a928e">
+      <rect x="51" y="289" width="250" height="12" rx="3"/>
+      <rect x="306" y="289" width="322" height="12" rx="3" opacity=".65"/>
+      <rect x="633" y="289" width="257" height="12" rx="3"/>
+      <rect x="895" y="289" width="254" height="12" rx="3" opacity=".65"/>
+    </g>
+    <path fill="#fff6d8" d="M694 262h16l-7 8v39h-2v-39z"/>
+  </g>
+</svg>

@@ -1,15 +1,15 @@
 ---
-name: Feature Request & Suggestion / 功能建议与优化意见
-about: Suggest a new feature, TTS integration, workflow improvement, or share feedback / 提出改进建议、新功能或配音/模型适配想法
+name: Feature request / 功能建议
+about: Describe a production task and its desired outcome / 说明想优化的制片步骤和目标
 title: "[Idea] "
 labels: enhancement
 ---
 
-### Your Idea or Feedback / 你的想法或建议
-<!-- Describe what would make MiniMax H3 Drama Studio better / 描述你希望新增或优化的地方 -->
+**Problem / 遇到的问题**
 
-### Use Case / 使用场景
-<!-- e.g. 5-min vertical drama, multi-character emotional voiceover, macOS support -->
+**Proposed behavior / 希望的效果**
 
-### Suggested Approach (Optional) / 建议方案（可选）
-<!-- Any open-source tool, ComfyUI workflow, or reference link welcome! -->
+**How to check the result / 如何验证**
+
+Use a fictional example. Exclude private scripts, footage, voices, contact details and credentials.
+请用虚构例子说明，不要附上私人剧本、素材、声线、联系方式或凭据。

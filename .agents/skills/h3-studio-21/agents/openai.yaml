@@ -1,0 +1,4 @@
+interface:
+  display_name: "H3 Drama Studio 2.1"
+  short_description: "用自然语言编排有声短剧、核对制作进度、组内换镜与重剪"
+  default_prompt: "用 $h3-studio-21 把故事做成可审片的短剧，先用本地预演核对人物、声音与时间。"

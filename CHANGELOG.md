@@ -1,20 +1,39 @@
-# Changelog
+# 版本记录
 
-All notable changes to **MiniMax H3 Drama Studio** will be documented in this file.
+## 公开源码整理
 
-## [1.0.1] - 2026-12-26
-### Fixed
-- **Pure-Action / Zero-Narration BGM Mix Bug**: Fixed a bug in both `engine/colab_studio_bootstrap.py` and `engine/cinema_assembler.py` where continuous BGM was skipped if an episode had no voiceover lines (`vo_items == []`).
-- **Local `config.json` Auto-Loading**: `engine/drama_pipeline.py` and `engine/h3_local_client.py` now automatically load `studio_root` from repository root `config.json` (in addition to `H3_STUDIO_ROOT` env var).
-- **Local Fallback Resilience**: `engine/drama_pipeline.py` local fallback now downloads `bgm_drive_rel` into the ephemeral temp directory and falls back cleanly to `sys.executable` when `uvx` is not installed.
-- **Objective Audio QC Edge Case**: Refined `pass_objective_checks` so dynamic loud foley peaks (thunder, swords) do not false-fail while still flagging `near_silent` broken tracks and exposing `audio_flag` transparently.
+- 中英文首页提供正式版、预览版与 1.x 历史快照入口。版本差异与恢复步骤见 [迁移指南](docs/MIGRATION.md)。
+- 源码与独立技能改用逐文件清单，跳过额外文件。命中隐私检查或发现非空白笔记本时中止打包。发布前仍需按 [隐私说明](SECURITY.md) 复核。
 
-### Added
-- **Cross-Platform Support**: Added `engine/start_colab_bridge.sh` for macOS & Linux users, OS-aware CJK subtitle font selection (`Microsoft YaHei` / `PingFang SC` / `Noto Sans CJK SC`), universal `_final_v{ver}.mp4` export naming, and `requirements.txt`.
+## 2.1.0 · 正式版
 
-## [1.0.0] - 2026-12-26
-### Added
-- **Self-contained Agent Skill (`skills/h3-drama-director/`)**: 3-file orthogonal progressive-disclosure layout (`SKILL.md` + `references/operations.md` + `references/directing_and_formats.md`).
-- **Hardened Colab Pro Cloud Orchestrator (`engine/colab_studio_bootstrap.py`)**: 256-bit ephemeral Bearer token, disabled `/docs` & `/openapi.json`, 8-fail brute-force lockout, path-jail validation, zero `shell=True`, HTTPS-only SSRF guard, `uv` Drive wheel cache, on-demand `sync-profile` parallel hot-copy, GPU NVENC cloud 3-layer assembly, automatic `04_qc_and_rejected` archiving, and objective `qc_metrics`.
-- **Official MiniMax H3 ComfyUI Workflow Builder (`engine/h3_workflow_builder.py`)**: `FL2VA`, `FastH3 OmniRef / Ref2VA`, `MiniMax-H3-Image` (T2I & Edit, PE disabled), `MiniMaxH3ContextWindows` (>8s takes), and official 2-stage `1.5×` 3D Latent Upscaler.
-- **Reusable Templates (`templates/`) & 1-Click Recovery Notebook (`notebooks/H3_Drama_Studio_Colab.ipynb`)**.
+- 发布独立的 `h3-studio-21`，保持 schema 2 及历史候选兼容，继续保留 2.0 与 2.1 预览版的使用边界。
+- `health` 汇总外部素材、选用校验、失联批次、恢复候选、缓存和成片状态。
+- 在分段复用之上加入经核验的成片复用。HOLD、损坏文件、后期素材变化与导出配置不同都不会被命中。
+- 两级静止检测将局部微动和疑似停帧分开，完整保留时间码。
+- 本地剪辑和回环能力已验收。云端运行与真实模型单列待实测。
+
+## 2.1.0a1 · 预览版
+
+- 在独立仓库中延续 2.0 的工程格式。旧预演素材仍可用，新候选采用走位示意画面。新增竖屏短片《留一分钟》。
+- 按内容校验并复用分段与合并结果。字幕与混音修改时不重新处理已验证画面。缓存可禁用，不进入工程快照。
+- 多个候选按同一依赖图预校验，一次提交或整组撤回。损坏选用版本可以发现更早的有效候选。
+- 使用 `--next` 查看下一批和待完成范围，分开安排素材和镜头。确认码只授权当前计划。
+- 竖屏字幕断行与阅读速度检查。新增黑场、画面静止、意外切点及对白窗能量检查。离线审片页可按异常定位。
+- 从当前剪辑生成不带原片和项目账本的审片副本。新增独立技能名 `h3-studio-preview`。
+
+## 2.0.0 · 全新实现
+
+- 独立仓库、统一 JSON 工程和约束校验。由 Agent 编导，CLI 确定性执行。
+- 四条隔离轨道。可生成手绘式演示片和通用动态分镜卡，支持用户本地素材。
+- 选用指针与历史候选分开管理。支持精确镜号、按章恢复、审片意见、回滚和快照。
+- 用统一帧号做变速、续接、转场、声音和字幕，保留剪辑时间轴与可选 OTIO。
+- CPU 质检和人工签收分开。项目报告区分历史原片、剪辑时长和有效验收时长。
+- H3 任务按图推导依赖，使用只读缓存、估算上限、提交意图和可重复导入的回执。
+- Codex 和 Antigravity 共用项目级技能。提供本地源码包、独立技能包和待实机验证的 notebook 套件。
+
+真实云端性能、模型效果、宿主端自动发现和其他操作系统运行效果请以实测结果为准。参见 [验证记录](docs/VALIDATION.md)。
+
+## 1.x · 历史版本
+
+原有引擎、配置模板与笔记本保留在 [1.x 最终快照](https://github.com/zmbeacon/minimax-h3-drama-studio/tree/684caf5d3f665fbd72a496388f68f2bef199d370)。早期改动见 [1.x 版本记录](https://github.com/zmbeacon/minimax-h3-drama-studio/blob/684caf5d3f665fbd72a496388f68f2bef199d370/CHANGELOG.md)。
