@@ -27,7 +27,7 @@ from h3studio.publication import RUNTIME_FILES, public_text  # noqa: E402
 from h3studio.util import digest, inside, json_text, put_text, read_json, require  # noqa: E402
 
 STEM = "H3-Drama-Studio-" + __version__
-SKILL = "h3-studio-21"
+SKILL = "h3-studio-22-preview"
 HOST = ".agents/skills/" + SKILL
 SOURCE_ZIP = STEM + "-source.zip"
 SKILL_ZIP = SKILL + "-" + __version__ + "-skill.zip"
@@ -36,13 +36,15 @@ ARCHIVES = (SOURCE_ZIP, SKILL_ZIP, COLAB_ZIP)
 
 # Use the same explicit engine list as the installed kit, never enumerate user folders.
 FILES = (
-    ".agents/skills/h3-studio-21/SKILL.md",
-    ".agents/skills/h3-studio-21/agents/openai.yaml",
-    ".agents/skills/h3-studio-21/assets/ferry.json",
-    ".agents/skills/h3-studio-21/references/batches.md",
-    ".agents/skills/h3-studio-21/references/direct.md",
-    ".agents/skills/h3-studio-21/references/editing.md",
-    ".agents/skills/h3-studio-21/scripts/studio.py",
+    ".agents/skills/h3-studio-22-preview/SKILL.md",
+    ".agents/skills/h3-studio-22-preview/agents/openai.yaml",
+    ".agents/skills/h3-studio-22-preview/assets/ferry.json",
+    ".agents/skills/h3-studio-22-preview/assets/last-message.fountain",
+    ".agents/skills/h3-studio-22-preview/references/batches.md",
+    ".agents/skills/h3-studio-22-preview/references/direct.md",
+    ".agents/skills/h3-studio-22-preview/references/editing.md",
+    ".agents/skills/h3-studio-22-preview/references/studio.md",
+    ".agents/skills/h3-studio-22-preview/scripts/studio.py",
     ".gitattributes",
     ".github/ISSUE_TEMPLATE/bug_report.md",
     ".github/ISSUE_TEMPLATE/feature_request.md",
@@ -60,9 +62,11 @@ FILES = (
     "docs/DEVELOPMENT.md",
     "docs/MIGRATION.md",
     "docs/PRODUCTION.md",
+    "docs/STUDIO.md",
     "docs/VALIDATION.md",
     "docs/WORKFLOW.md",
     "docs/studio.svg",
+    "examples/last-message.fountain",
     "examples/one-shot.json",
     "pyproject.toml",
     "schemas/film-v2.json",
@@ -75,12 +79,19 @@ FILES = (
     "tests/test_conform.py",
     "tests/test_diagnostics.py",
     "tests/test_exchange.py",
+    "tests/test_kite.py",
+    "tests/test_layers.py",
     "tests/test_media.py",
     "tests/test_planning.py",
+    "tests/test_preflight.py",
     "tests/test_project.py",
     "tests/test_publication.py",
+    "tests/test_recovery.py",
+    "tests/test_recut.py",
+    "tests/test_reframe.py",
     "tests/test_release.py",
     "tests/test_screening.py",
+    "tests/test_screenplay.py",
     "tests/test_selection.py",
     "tests/test_speech.py",
     "tests/test_stable.py",
@@ -108,11 +119,21 @@ def sources():
 
 
 def check_contract(public):
+    require(
+        public["examples/last-message.fountain"]
+        == public["h3studio/resources/kite.fountain"]
+        == public[HOST + "/assets/last-message.fountain"],
+        "SAMPLE",
+        "Kite screenplay is out of sync",
+    )
     meta = tomllib.loads(public["pyproject.toml"].decode())
     require(meta["project"]["version"] == __version__, "VERSION", "Version mismatch")
     require(read_json(ROOT / "schemas/film-v2.json") == FILM, "SCHEMA", "Stale schema file")
     require(read_json(ROOT / HOST / "assets/ferry.json") == demo(), "SAMPLE", "Stale sample")
     Film(minute(), ROOT)
+    from h3studio.kite import example
+
+    Film(example("1080p"), ROOT)
     require(
         ("\nname: " + SKILL + "\n").encode() in public[HOST + "/SKILL.md"],
         "SKILL",
@@ -255,6 +276,22 @@ def smoke(directory: Path):
             "Planning mismatch",
         )
         run(launcher, "board", project, "--html")
+        script = target / "双语 screenplay"
+        source = target / SKILL / "assets" / "last-message.fountain"
+        script_info = run(launcher, "new", script, "--screenplay", source)
+        require(
+            script_info["shots"] == 5
+            and script_info["chapters"] == 2
+            and run(app, "check", script)["revision"] == script_info["revision"],
+            "RELEASE_SMOKE",
+            "Screenplay import failed after installation",
+        )
+        sheet = run(launcher, "schema")["schema"]["properties"]
+        require(
+            "translations" in sheet and "effects" in sheet and "resolution" in sheet,
+            "RELEASE_SMOKE",
+            "Preview runtime is missing current fields",
+        )
         example = target / "站台"
         require(
             run(app, "new", example, "--minute")["frames"] == 720,

@@ -1,5 +1,11 @@
 # 授权批次与离线回环
 
+## 2.2 投入前先算搬运时间
+
+`preflight PROJECT --next` 按实际依赖给出模型字节、安装后的临时盘下限和最低复制速率。需要时加 `--cache PATH --verify` 只读核对已有文件，按有依据的数据输入 `--read-mib-s`、`--free-gib`、`--setup-s`、`--available-cu` 与 `--cu-per-hour`。没有实测就把假设说清楚。`blocked` 需要先解决。`unknown` 表示尚不能确认。`time_disk_prefix` 只建议时间和磁盘可容纳的范围，不等于授权，不会预约任务。
+
+中断后先 `inspect-return PROJECT TICKET RETURN_FOLDER`。区分 `receivable` 与 `unresolved`，再用 `receive` 验收。仅限原本机模拟的 `loop` 票据可用 `resume-loop PROJECT TICKET` 继续已有回环。禁止将真实批次交给模拟器。缺少请求编号或出现证据冲突时先核对原记录。
+
 ## 验证阶段
 
 `studio loop PROJECT --only S001` 在本机模拟提交、回执、媒体验证和结算，使用 loop 轨，不要求任何登录。预演素材不进入 h3 轨。不要为了通过测试而在真实环境执行命令。

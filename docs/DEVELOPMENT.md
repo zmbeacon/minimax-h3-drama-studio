@@ -16,6 +16,12 @@
 | `selection.py`、`batches.py` | 依赖感知的批量选用与撤销、下一批预算 |
 | `conform.py`、`diagnostics.py` | 合成树、局部重算、画面时码和对白窗检查 |
 | `health.py` | 工程体检、外部素材、候选恢复建议和回执状态 |
+| `screenplay.py`、`recut.py` | 剧本解析、场景与静音探测、导入影片和来源记录 |
+| `layers.py`、`performance.py` | 摄影机和图层变换、按实际配音电平叠加表情 |
+| `kite.py`、`kite_art.py` | 《风停以后》的分镜、可替换插画与程序化音效 |
+| `effects.py`、`handoff.py` | 按采样定位音效、后期交换文件及 OTIO 回读 |
+| `preflight.py`、`recovery.py` | 模型容量与时长试算、回执只读分类、仅本机模拟的续跑 |
+| `reframe.py` | 无压字剪辑的多画幅构图、字幕重排和压缩音轨核对 |
 
 ### 状态与故障恢复
 

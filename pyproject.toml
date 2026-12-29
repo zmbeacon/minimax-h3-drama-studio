@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "h3-drama-studio"
-version = "2.1.0"
+version = "2.2.0a1"
 requires-python = ">=3.11"
 description = "Local-first production management and offline rehearsal for agent-directed short films"
 readme = "README.md"
@@ -27,7 +27,7 @@ h3studio = "h3studio.cli:main"
 packages = ["h3studio"]
 
 [tool.setuptools.package-data]
-h3studio = ["resources/h3.lock.json", "resources/minute.json", "resources/screen.css", "resources/screen.html", "resources/screen.js"]
+h3studio = ["resources/h3.lock.json", "resources/h3.sizes.json", "resources/kite.fountain", "resources/minute.json", "resources/screen.css", "resources/screen.html", "resources/screen.js"]
 
 [tool.ruff]
 line-length = 105

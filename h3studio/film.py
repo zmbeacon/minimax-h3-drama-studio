@@ -23,6 +23,10 @@ LIMITS = {
 }
 PICTURES = {"actor", "location", "prop"}
 ASPECTS = {"landscape": (1344, 768), "portrait": (768, 1344), "square": (1024, 1024)}
+CANVAS = {
+    "720p": {"landscape": (1280, 720), "portrait": (720, 1280), "square": (720, 720)},
+    "1080p": {"landscape": (1920, 1080), "portrait": (1080, 1920), "square": (1080, 1080)},
+}
 SPOKEN = {"voiceover", "native"}
 TAGS = re.compile(r"<\s*/?\s*(?:d\b|(?:Subject|Picture|Setting|Audio|Video)\b)", re.I)
 
@@ -47,6 +51,8 @@ def ordered_actors(shot):
 
 
 def visual_refs(shot):
+    if shot["mode"] == "layers":
+        return list(dict.fromkeys(k["asset"] for k in shot["layers"]))
     if shot["mode"] == "keyframes":
         return list(dict.fromkeys(shot[k] for k in ("first", "last") if k in shot))
     if shot["mode"] != "reference":
@@ -203,6 +209,43 @@ class Film:
         self._validate_assets()
         self._validate_story()
         self.frames = duration(list(self.shots.values()))
+        self._validate_post()
+
+    def _validate_post(self):
+        for e in self.data.get("effects", []):
+            k = e["shot"]
+            self.reference(e["asset"], {"effect"}, k)
+            require(
+                k in self.shots and e["at"] < self.shots[k]["frames"], "EFFECT_TIME", f"{k} 音效起点越界"
+            )
+            if "frames" in e:
+                require(
+                    e.get("fade_in", 0) + e.get("fade_out", 0) <= e["frames"],
+                    "EFFECT_TIME",
+                    f"{k} 音效淡变比素材长",
+                )
+        tracks = self.data.get("translations", {})
+        require(
+            len(tracks) <= 12 and len({k.casefold() for k in tracks}) == len(tracks),
+            "LANGUAGE",
+            "需要最多 12 条不同的语言轨",
+        )
+        captions = {k for k, s in self.shots.items() if s.get("caption", s["speech"].get("text"))}
+        for language, text in tracks.items():
+            clean_id(language)
+            require(
+                re.fullmatch(r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*", language)
+                and language.lower() != "original",
+                "LANGUAGE",
+                "语言标识例如 en、zh-Hans 或 en-GB",
+            )
+            require(
+                captions and set(text) == captions,
+                "TRANSLATION",
+                f"{language} 字幕需逐一对应全部有字幕的镜头",
+                missing=sorted(captions - set(text)),
+                extra=sorted(set(text) - captions),
+            )
 
     @classmethod
     def load(cls, root):
@@ -350,6 +393,79 @@ class Film:
     def _validate_shot(self, s, prior):
         key = s["id"]
         mode = s["mode"]
+        if "source_in" in s or "source_frames" in s:
+            require(
+                "origin" in self.data
+                and "source_in" in s
+                and "source_frames" in s
+                and mode == "text"
+                and source_end(s) <= s["source_frames"]
+                and s["source_in"] + s["source_frames"] <= self.data["origin"]["frames"],
+                "SOURCE_RANGE",
+                f"{key} 超过所导入原片范围",
+            )
+        require(
+            (mode == "layers") == ("layers" in s) and (mode == "layers" or "paper" not in s),
+            "LAYER_MODE",
+            f"{key} 图层参数只用于 layers 模式",
+        )
+        if response := s.get("response"):
+            anchors = [item for item in s.get("layers", []) if item["asset"] == response["follow"]]
+            require(
+                mode == "layers"
+                and s["speech"]["mode"] == "voiceover"
+                and not s.get("trim")
+                and s.get("speed", 1) == 1
+                and len(anchors) == 1,
+                "RESPONSE",
+                "声音动作层需要正常速度、无入点裁剪、单一跟随图层和独立配音",
+            )
+            anchor = anchors[0]
+            require(
+                not set(anchor).intersection(("fade_in", "fade_out", "in", "out"))
+                and anchor.get("opacity", 1) == 1,
+                "RESPONSE",
+                "声音动作层需要跟随整镜可见的不透明度 100% 图层",
+            )
+            for version in ("soft", "strong"):
+                if version in response:
+                    item = self.reference(response[version], PICTURES, key)
+                    require(
+                        item.get("file", "").lower().endswith(".png"),
+                        "RESPONSE",
+                        "动作状态请使用与跟随图层同尺寸的透明 PNG",
+                    )
+        if mode == "layers":
+            require(
+                not {"scene", "positions", "end", "props"} & s.keys()
+                and s["speech"]["mode"] in ("mute", "voiceover"),
+                "LAYER_MODE",
+                f"{key} 使用图层坐标和独立配音或静音",
+            )
+            require(
+                re.fullmatch(r"[0-9a-fA-F]{6}", s.get("paper", "152C34")),
+                "LAYER_COLOR",
+                "画布颜色需为六位十六进制",
+            )
+            for layer in s["layers"]:
+                asset = self.reference(layer["asset"], PICTURES, key)
+                require("file" in asset, "LAYER_SOURCE", "图层需引用已授权的本机图片")
+                lo = layer.get("in", 0)
+                hi = layer.get("out", source_end(s))
+                require(
+                    lo < hi <= source_end(s)
+                    and layer.get("fade_in", 0) + layer.get("fade_out", 0) <= hi - lo,
+                    "LAYER_TIME",
+                    f"{key} 图层出入点或淡变区间无效",
+                )
+                if "path" in layer:
+                    start, stop = (0, source_end(s)) if layer.get("clock") == "shot" else (lo, hi)
+                    ticks = [start, *(p["frame"] for p in layer["path"]), stop - 1]
+                    require(
+                        "end" in layer and sorted(set(ticks)) == ticks,
+                        "LAYER_PATH",
+                        f"{key} 中间关键帧必须严格递增、在首尾帧之间并有 end",
+                    )
         scene = s.get("scene")
         if scene:
             self.reference(scene, {"location"}, key)
@@ -388,7 +504,7 @@ class Film:
             f"{key} reference 需要 1 至 9 个不重复图像",
         )
         require(raw_frames(s) <= 3600, "LENGTH", f"{key} 原片超过 3600 帧")
-        if raw_frames(s) > 362 or raw_frames(s) < 124:
+        if mode != "layers" and "source_in" not in s and (raw_frames(s) > 362 or raw_frames(s) < 124):
             self.warnings.append(f"{key} 原片 {raw_frames(s)} 帧，超出常见 5–15 秒工作区间，需试镜")
         tr = s.get("transition", "cut")
         n = s.get("overlap", 0)
@@ -444,7 +560,7 @@ class Film:
                 require(not v.get("lead") or prior, "LEAD", f"{key} 首镜不能抢跑")
         else:
             require(set(v) == {"mode"}, "DIALOGUE", f"{key} 无对白镜包含台词或配音设置")
-        if mode not in ("reference", "text") and not scene and not s.get("bridge"):
+        if mode not in ("reference", "text", "layers") and not scene and not s.get("bridge"):
             self.warnings.append(f"{key} 未标注叙事场景，需复查空间连续性")
         refs = camera_refs(s, self.assets)
         self.parents[key] = [k for k in refs if k in self.generated]
@@ -462,6 +578,19 @@ class Film:
     def compiled(self, key) -> dict:
         """Only facts that can change raw pixels or generated sound belong in this key."""
         a = self.node(key)
+        if a.get("mode") == "layers":
+            return {
+                "type": "video",
+                "mode": "layers",
+                "aspect": self.data["aspect"],
+                **({"resolution": self.data["resolution"]} if "resolution" in self.data else {}),
+                "length": source_end(a),
+                "layers": a["layers"],
+                "paper": a.get("paper", "152C34"),
+                "mute": True,
+                "refs": self.refs(key),
+                "seed": a.get("seed", 0),
+            }
         if key in self.assets:
             info = {
                 "type": "image",
@@ -505,11 +634,21 @@ class Film:
                 affected.append(k)
         return affected
 
+    def canvas(self, sim=False, *, layer=False):
+        from .previz import SIZES
+
+        profile = self.data.get("resolution")
+        aspect = self.data["aspect"]
+        if profile and (not sim or layer or all(s["mode"] == "layers" for s in self.shots.values())):
+            return CANVAS[profile][aspect]
+        return (SIZES if sim else ASPECTS)[aspect]
+
     def summary(self):
         return {
             "id": self.id,
             "revision": self.revision,
             "title": self.data["title"],
+            **({"resolution": self.data["resolution"]} if "resolution" in self.data else {}),
             "chapters": len(self.chapters),
             "shots": len(self.shots),
             "assets": len(self.assets),

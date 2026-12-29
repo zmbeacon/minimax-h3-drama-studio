@@ -7,6 +7,8 @@ import re
 import unicodedata as ud
 
 from . import FPS
+from .timeline import cues, srt, vtt
+from .util import put_text, require
 
 STOP = "。！？!?…"
 PAUSE = "，、：；,:;—"
@@ -112,3 +114,72 @@ def arrange(cues, size, max_cps):
                 issues.append("UNKNOWN_CAPTION_SPEED_" + cue["shot"])
             start = end
     return output, sorted(set(issues)), options
+
+
+def check_language(film, language):
+    require(
+        language == "original" or language in film.data.get("translations", {}),
+        "LANGUAGE",
+        "项目没有该语言字幕",
+        available=["original", *film.data.get("translations", {})],
+    )
+
+
+def burn_copy(folder, subtitles, font):
+    if not font and any(re.search(r"[\u4e00-\u9fff]", c["text"]) for c in subtitles):
+        from .util import StudioError
+
+        raise StudioError("FONT", "缺少可验证的中文字体，请安装后重试或使用独立字幕")
+    # No authored control tags or untrusted filenames enter the subtitle filter.
+    text = srt(subtitles).replace("{", "｛").replace("}", "｝").replace("\\", "＼")
+    put_text(folder / "captions.srt", text)
+
+
+def burn_filter(text_style, font):
+    style = (
+        f"FontName={font or 'Arial'},FontSize={text_style['font']},Outline=1.25,Shadow=0.4,"
+        f"MarginV={text_style['bottom']},MarginL=14,MarginR=14,Alignment=2,WrapStyle=2"
+    )
+    return f"subtitles=captions.srt:force_style='{style}'"
+
+
+def write_tracks(film, edl, size, folder, language):
+    """Share measured cue boundaries. Paginate and check reading speed per language."""
+    check_language(film, language)
+    source = cues(edl)
+    edl["subtitle_lang"] = language
+    edl["caption_tracks"] = {}
+    edl["captions"] = []
+    all_issues = []
+    selected = []
+    translations = film.data.get("translations", {})
+    for name, alternatives in [("original", None), *translations.items()]:
+        lines = (
+            source if alternatives is None else [{**c, "text": alternatives[c["shot"]]} for c in source]
+        )
+        pages, issues, edl["text_style"] = arrange(lines, size, film.policy["max_edit_cps"])
+        if not pages:
+            continue
+        if name == "original":
+            all_issues.extend(issues)
+        else:
+            all_issues.extend(issue + "_" + name for issue in issues)
+        compact = [
+            {
+                k: c[k]
+                for k in ("shot", "start", "end", "text", "timing", "page", "pages", "boundary")
+                if k in c
+            }
+            for c in pages
+        ]
+        edl["caption_tracks"][name] = {"cues": len(compact), "issues": issues}
+        if language == name:
+            selected = pages
+            edl["captions"] = compact
+        rendered = {"srt": srt(pages), "vtt": vtt(pages)}
+        for suffix, text in rendered.items():
+            if translations:
+                put_text(folder / f"captions.{name}.{suffix}", text)
+            if name == language:
+                put_text(folder / f"captions.{suffix}", text)
+    return selected, all_issues

@@ -283,6 +283,36 @@ def loopback(db: Ledger, packet):
     )
 
 
+def checked_receipt(t, j, receipt):
+    record = read_json(receipt)
+    require(
+        isinstance(record, dict) and all(record.get(k) == v for k, v in receipt_base(t, j).items()),
+        "RECEIPT",
+        "回执与已授权任务不匹配",
+    )
+    state = record.get("state")
+    cost = record.get("elapsed_s")
+    require(
+        type(cost) in (float, int) and 0 <= cost < 864000 and math.isfinite(cost), "COST", "无效耗时"
+    )
+    through = record.get("session_elapsed_s")
+    if through is not None:
+        require(
+            type(through) in (float, int) and cost <= through < 864000 and math.isfinite(through),
+            "COST",
+            "会话耗时无效或短于任务耗时",
+        )
+    require(state in ("READY", "FAILED", "REJECTED", "CANCELLED"), "RECEIPT", "无法识别任务结果")
+    require(state != "CANCELLED" or cost == 0, "COST", "未启动任务出现耗时")
+    if state == "READY":
+        require(
+            isinstance(record.get("sha256"), str) and re.fullmatch("[a-f0-9]{64}", record["sha256"]),
+            "RECEIPT",
+            "缺少有效媒体摘要",
+        )
+    return record
+
+
 def receive(db: Ledger, ticket, folder):
     """Accept a subset of receipts in submission order. An absent receipt is never proof of failure."""
     t = db.ticket(ticket)
@@ -299,26 +329,11 @@ def receive(db: Ledger, ticket, folder):
         if not receipt.exists():
             states[key] = "AWAITING"
             continue
-        record = read_json(receipt)
-        require(
-            all(record.get(k) == v for k, v in receipt_base(t, j).items()),
-            "RECEIPT",
-            "回执与已授权任务不匹配",
-        )
+        record = checked_receipt(t, j, receipt)
         state = record["state"]
         cost = record["elapsed_s"]
-        require(
-            type(cost) in (float, int) and 0 <= cost < 864000 and math.isfinite(cost), "COST", "无效耗时"
-        )
         through = record.get("session_elapsed_s")
-        if through is not None:
-            require(
-                type(through) in (float, int) and cost <= through < 864000 and math.isfinite(through),
-                "COST",
-                "会话耗时无效或短于任务耗时",
-            )
         if state in ("CANCELLED", "FAILED", "REJECTED"):
-            require(state != "CANCELLED" or cost == 0, "COST", "未启动任务出现耗时")
             db.finish(
                 key,
                 state,
@@ -328,7 +343,6 @@ def receive(db: Ledger, ticket, folder):
                 report=record.get("qc"),
             )
         else:
-            require(state == "READY", "RECEIPT", "无法识别任务结果")
             if any(v.startswith("t") and db.task(v)["state"] != "READY" for v in j["inputs"].values()):
                 states[key] = "WAITING_FOR_INPUT"
                 continue

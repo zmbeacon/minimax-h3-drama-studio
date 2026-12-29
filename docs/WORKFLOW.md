@@ -1,10 +1,12 @@
-# 2.1 制作与迁移指南
+# 2.2 预览版制作与迁移指南
 
-版本号为 2.1.0。宿主技能为 [h3-studio-21](../.agents/skills/h3-studio-21/SKILL.md)，可与 2.0 的 `h3-studio` 分开选择。工程仍使用 schema 2。先用 2.0 的 `snapshot` 留存原件，在 2.1 工作区用 `restore` 恢复到另一目录。避免两个引擎同时写同一工程。2.1 新渲染的预演配方可能无法被 2.0 识别。
+版本号为 2.2.0a1。宿主技能为 [h3-studio-22-preview](../.agents/skills/h3-studio-22-preview/SKILL.md)，可与 `h3-studio-21` 正式版、`h3-studio` 2.0 分开选择。沿用 schema 2。先用旧引擎的 `snapshot` 留存原件，在 2.2 工作区用 `restore` 恢复到另一目录。避免两个引擎同时写同一工程。2.2 新增字段和导出记录不保证能被旧版读取。
+
+想尝试 `--kite`、剧本导入、整片拆镜、分层合成、音效、双语字幕、反馈或后期交换，请先看 [2.2 操作指南](STUDIO.md)。以下以 2.1 已有的竖屏例子介绍共用操作。
 
 ## 第一遍看什么
 
-在 Codex 或 Antigravity 中说“用 h3-studio-21 本地预演《留一分钟》，核对怀表从谁手里交给谁，指出需要复看的时间点。不要发云端任务。”
+在 Codex 或 Antigravity 中说“用 h3-studio-22-preview 本地预演《留一分钟》，核对怀表从谁手里交给谁，指出需要复看的时间点。不要发云端任务。”
 
 ```sh
 python studio.py preview studio-data/minute --minute

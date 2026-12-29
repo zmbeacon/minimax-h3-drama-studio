@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fractions import Fraction
+from html import escape
 from urllib.parse import quote
 
 from . import FPS
@@ -42,6 +43,17 @@ def layout(film: Film, takes: dict, chapter=None):
                 "fade_out": shot.get("fade_out", 0),
             }
             speech = shot["speech"]
+            if "source_in" in shot:
+                e["origin"] = {
+                    "sha256": film.data["origin"]["sha256"],
+                    "in": shot["source_in"] + trim,
+                    "out_exclusive": shot["source_in"] + source_end(shot),
+                }
+            if shot["mode"] == "layers" or (
+                speech["mode"] == "voiceover"
+                and not (row.get("report") or {}).get("media", {}).get("audio")
+            ):
+                e["raw_silent"] = True
             a, b, provenance = local_cue(film, shot, row)
             start = cursor + a - speech.get("lead", 0)
             require(0 <= start < cursor + b, "CUE_RANGE", f"{key} 的声音或字幕超出可编辑范围")
@@ -93,12 +105,28 @@ def srt(items):
     return "\n".join(out)
 
 
-def write_otio(edl, path, project_root):
-    """Reference cut plus speed, dissolves, shot metadata and timing, no embedded media."""
+def vtt(items):
+    def stamp(frame):
+        return frames_to_time(frame).replace(",", ".")
+
+    lines = ["WEBVTT\n"]
+    for c in items:
+        text = escape(c["text"], quote=False)
+        lines.append(f"{stamp(c['start'])} --> {stamp(c['end'])}\n{text}\n")
+    return "\n".join(lines)
+
+
+def require_otio():
     try:
         import opentimelineio as otio
     except ImportError as e:
         raise StudioError("OTIO", "可选导出需要 opentimelineio") from e
+    return otio
+
+
+def write_otio(edl, path, project_root):
+    """Reference cut plus speed, dissolves, shot metadata and timing, no embedded media."""
+    otio = require_otio()
 
     def rt(n):
         return otio.opentime.RationalTime(n, FPS)

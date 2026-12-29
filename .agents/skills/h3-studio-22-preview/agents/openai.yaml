@@ -1,0 +1,4 @@
+interface:
+  display_name: "H3 Drama Studio 2.2 Preview"
+  short_description: "从剧本、长视频或分层素材开始，分镜、混音、配字幕与审片"
+  default_prompt: "用 $h3-studio-22-preview 把我的剧本和素材做成可独立返工的有声短片，先用本机试剪。"

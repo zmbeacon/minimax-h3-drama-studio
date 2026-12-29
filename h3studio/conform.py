@@ -36,7 +36,11 @@ def tree(clips, settings, fan=8):
         transform = {
             k: e[k] for k in ("shot", "sha256", "frames", "in", "out_exclusive", "speed", "fade_out")
         }
-        transform["sound"] = e["line"]["mode"]
+        transform["sound"] = "mute" if e.get("raw_silent") else e["line"]["mode"]
+        if "origin" in e:
+            transform["source_audio"] = "preserve-v1"
+        if "response" in e:
+            transform["response"] = e["response"]
         key = fingerprint([profile, "shot", transform])
         level.append(Block(key, e["frames"], e["transition"], e["overlap"], 1, i))
     while len(level) > 1:
@@ -120,7 +124,7 @@ class Conform:
             expected = [
                 e["shot"]
                 for e in self.clips[node.index : node.index + node.n]
-                if e["line"]["mode"] != "mute"
+                if e["line"]["mode"] != "mute" and not e.get("raw_silent")
             ]
             require([s["shot"] for s in manifest["levels"]] == expected, "CACHE", "缺少逐镜音轨记录")
             require(

@@ -83,6 +83,11 @@ def names_for(job):
 def graph(job):
     """Compile new node IDs in topological order and address exact input slots."""
     spec = job["camera"]
+    require(
+        spec.get("mode") not in ("archive", "layers"),
+        "LOCAL_ONLY",
+        "已导入原片和图层镜头不使用云端推理图",
+    )
     require(re.fullmatch("t[0-9a-f]{22}", job["id"]), "IDENTITY", "任务编号不匹配")
     out = f"h3studio/{job['id']}"
     g = Graph()

@@ -18,10 +18,31 @@ DEFAULT_ESTIMATES = {"image": 180, "draft": 155, "standard": 330}
 
 def camera_for(film, unit, backend):
     camera = film.compiled(unit)
+    require(
+        backend == "local" or "source_in" not in film.shots.get(unit, {}),
+        "SOURCE_BACKEND",
+        "已导入的原片只允许在 local 轨道上重剪，请使用 edit --backend local",
+    )
+    require(
+        camera.get("mode") != "layers" or backend in ("local", "sim"),
+        "LAYER_BACKEND",
+        "图层镜头只能在本机合成，使用 compose",
+    )
     if backend == "local" and unit in film.shots:
         s = film.shots[unit]
+        if "source_in" in s:
+            return {
+                "type": "video",
+                "mode": "archive",
+                "seed": 0,
+                "source_in": s["source_in"],
+                "source": film.data["origin"]["sha256"],
+                "length": s["source_frames"],
+                "refs": [],
+                "mute": True,
+            }
         camera["length"] = source_end(s)
-    if backend in ("sim", "loop") and film.id != "last_ferry":
+    if backend in ("sim", "loop") and film.id != "last_ferry" and camera.get("mode") != "layers":
         from .blocking import stage_for
 
         node = film.node(unit)
@@ -331,6 +352,8 @@ class Planner:
         videos = [f.shots[j["unit"]] for j in jobs if j["unit"] in f.shots]
         if videos and self.backend in ("h3", "loop"):
             needed = {item["asset"] for item in f.tracks.values()}
+            targets = {s["id"] for s in videos}
+            needed.update(e["asset"] for e in f.data.get("effects", []) if e["shot"] in targets)
             needed.update(s["speech"]["asset"] for s in videos if "asset" in s["speech"])
             post_sources = {k: digest(f.media(k)) for k in sorted(needed)}
         data = {

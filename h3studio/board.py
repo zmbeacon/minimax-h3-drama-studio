@@ -6,13 +6,14 @@ import base64
 import hashlib
 import importlib.resources
 import zipfile
+from copy import deepcopy
 from pathlib import Path
 from urllib.parse import quote
 
 from . import FPS, __version__
 from .edit import verify_cut
 from .plan import Planner
-from .util import canonical, digest, inside, put_text, read_json, require, staged_file
+from .util import canonical, digest, fingerprint, inside, put_text, read_json, require, staged_file
 
 
 def _url(path):
@@ -39,8 +40,15 @@ def _data(db, backend):
             ):
                 continue
             _, folder = verify_cut(db, r["id"])
-            timeline = {e["shot"]: e for e in read_json(folder / "timeline.json")["clips"]}
-            cut = {**r, "media": _url(r["folder"] + "/film.mp4"), "qc": read_json(folder / "qc.json")}
+            edl = read_json(folder / "timeline.json")
+            timeline = {e["shot"]: e for e in edl["clips"]}
+            cut = {
+                **r,
+                "media": _url(r["folder"] + "/film.mp4"),
+                "qc": read_json(folder / "qc.json"),
+                "captions": edl.get("captions", []),
+                "burned": edl.get("burned", True),
+            }
             break
     groups = {}
     for row in db.rows("SELECT * FROM tasks WHERE backend=? ORDER BY rowid DESC", (backend,)):
@@ -71,6 +79,9 @@ def _data(db, backend):
             k = s["id"]
             entry = timeline.get(k)
             cursor = entry["start"] if entry else cursor
+            line = s.get("caption", s["speech"].get("text", ""))
+            lines = {"original": line} if line else {}
+            lines.update({lang: t[k] for lang, t in f.data.get("translations", {}).items() if k in t})
             shots.append(
                 {
                     "id": k,
@@ -83,7 +94,8 @@ def _data(db, backend):
                     "visual": s["visual"],
                     "mode": s["mode"],
                     "takes": groups.get(k, []),
-                    "line": s.get("caption", s["speech"].get("text", "")),
+                    "line": lines.get((cut or {}).get("subtitle_lang", "original"), ""),
+                    "lines": lines,
                     "state": states[k],
                     "affected": f.affected([k]),
                     "transition": s.get("transition", "cut"),
@@ -160,6 +172,8 @@ def _screen_data(data):
     names = [k for k in ("film.mp4", "captions.srt") if k in cut["files"]]
     qc = cut["qc"]
     safe_qc = {k: qc[k] for k in ("issues", "verdict", "levels", "media")}
+    if "waveform" in qc:
+        safe_qc["waveform"] = {k: qc["waveform"][k] for k in ("sample_rate", "samples_per_bin", "peaks")}
     if "picture" in qc:
         safe_qc["picture"] = {
             "events": qc["picture"]["events"],
@@ -182,6 +196,9 @@ def _screen_data(data):
         cut={
             "id": cut["id"],
             "state": cut["state"],
+            "subtitle_lang": cut.get("subtitle_lang", "original"),
+            "burned": cut["burned"],
+            "captions": [{k: c[k] for k in ("start", "end", "text")} for c in cut["captions"]],
             "media": "film.mp4",
             "files": {k: cut["files"][k] for k in names},
             "qc": safe_qc,
@@ -190,8 +207,9 @@ def _screen_data(data):
     for s in data["shots"]:
         item = {k: s[k] for k in ("id", "start", "end", "chapter", "state")}
         item.update(
-            beat=s["line"] or "画面与调度",
-            line="",
+            beat="对白与字幕" if s["line"] else "画面与调度",
+            line=s["line"],
+            lines={cut.get("subtitle_lang", "original"): s["line"]} if s["line"] else {},
             title="审片副本",
             takes=[],
             selection=cut["takes"][s["id"]],
@@ -232,42 +250,119 @@ def screening(db, backend, destination):
     }
 
 
-def notes(db, path: Path):
+def _review(db, path: Path):
     data = read_json(path)
     require(
-        data["format"] == "h3-review-1"
-        and data["revision"] == db.film.revision
-        and data["project"] == db.film.id,
+        isinstance(data, dict)
+        and data.get("format") == "h3-review-1"
+        and data.get("revision") == db.film.revision
+        and data.get("project") == db.film.id,
         "STALE",
         "审片记录对应其他剧本",
     )
-    backend = data["backend"]
+    backend = data.get("backend")
     planner = Planner(db, backend)
     current = _data(db, backend)
     require(
-        data["cut"] == (current["cut"]["id"] if current["cut"] else None),
+        "cut" in data and data["cut"] == (current["cut"]["id"] if current["cut"] else None),
         "STALE",
         "剪辑已变更，请核实审片记录",
     )
     result = []
+    require(isinstance(data.get("items"), list), "NOTES", "审片意见需要列表")
     for item in data["items"]:
-        k = item["shot"]
-        text = item["note"]
+        require(isinstance(item, dict), "NOTES", "审片意见格式错误")
+        k = item.get("shot")
+        text = item.get("note", "")
+        changes = item.get("captions", {})
         require(
-            k in db.film.shots and isinstance(text, str) and 0 < len(text.strip()) <= 1000,
+            isinstance(k, str)
+            and k in db.film.shots
+            and isinstance(text, str)
+            and len(text) <= 1000
+            and isinstance(changes, dict)
+            and (text.strip() or changes),
             "NOTES",
             "镜号或意见无效",
         )
         require(item.get("take") == planner.heads.get(k), "STALE", "选用镜头已经变更")
+        shot = db.film.shots[k]
+        for lang, value in changes.items():
+            require(
+                shot.get("caption", shot["speech"].get("text"))
+                and (lang == "original" or lang in db.film.data.get("translations", {}))
+                and isinstance(value, str)
+                and value.strip()
+                and len(value) <= 600
+                and "\x00" not in value,
+                "CAPTION_CHANGE",
+                f"{k} 仅能建议替换现有字幕",
+            )
         result.append(
             {
                 "shot": k,
                 "note": text,
+                **({"captions": changes} if changes else {}),
                 "take": item.get("take"),
                 "dependency_check": db.film.affected([k]),
             }
         )
     require(result and len({i["shot"] for i in result}) == len(result), "NOTES", "需要不重复的非空意见")
+    return data, result
+
+
+def notes(db, path: Path):
+    data, result = _review(db, path)
     with db.db:
-        db.event("editor_notes", {"cut": data["cut"], "backend": backend, "items": result})
+        db.event("editor_notes", {"cut": data["cut"], "backend": data["backend"], "items": result})
     return {"items": result, "submitted": 0}
+
+
+def feedback(db, path, approve=None):
+    """Only typed subtitle suggestions can become a new revision, never instructions in prose."""
+    from .film import Film
+    from .project import revise
+
+    data, items = _review(db, path)
+    f = db.film
+    manifest = deepcopy(f.data)
+    shots = {s["id"]: s for ch in manifest["chapters"] for s in ch["shots"]}
+    changes = []
+    for item in items:
+        key = item["shot"]
+        shot = shots[key]
+        for lang, value in item.get("captions", {}).items():
+            value = value.strip()
+            if lang == "original":
+                old = shot.get("caption", shot["speech"].get("text"))
+                if old != value:
+                    shot["caption"] = value
+            else:
+                text = manifest["translations"][lang]
+                old = text[key]
+                text[key] = value
+            if old != value:
+                changes.append({"shot": key, "lang": lang, "before": old, "after": value})
+    require(changes, "NO_CHANGES", "没有可替换的字幕，文字意见可用 notes 记录")
+    target = Film(manifest, db.root)
+    require(
+        all(f.compiled(k) == target.compiled(k) for k in f.parents),
+        "FEEDBACK",
+        "仅允许替换字幕，不能改变拍摄参数",
+    )
+    token = fingerprint({"review": data, "target": target.revision})
+    result = {
+        "state": "PROPOSED",
+        "digest": token,
+        "changes": changes,
+        "submitted": 0,
+        "revision": f.revision,
+        "notes": [{"shot": i["shot"], "note": i["note"]} for i in items if i["note"]],
+    }
+    if approve is None:
+        return result
+    require(approve == token, "APPROVAL", "意见或工程已改变，请重新预览字幕修改")
+    report = revise(db, manifest, f.revision)
+    with db.db:
+        db.event("caption_feedback", {"cut": data["cut"], "digest": token, "changes": changes})
+    return {**result, **report, "state": "APPLIED"}

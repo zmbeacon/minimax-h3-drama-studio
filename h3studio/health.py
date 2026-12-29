@@ -24,6 +24,24 @@ def health(db, backend, *, deep=False):
         actions.append({"action": kind, **context})
 
     tools = capabilities("edit" if deep else "plan")
+    layers = [k for k, s in f.shots.items() if s["mode"] == "layers"]
+    archives = [k for k, s in f.shots.items() if "source_in" in s]
+    if (archives and backend != "local") or (layers and backend in ("loop", "h3")):
+        block("LOCAL_MEDIA", "导入原片和图层请在本地处理。图层也可用 sim 预演。")
+        step("health", backend="local")
+    if "origin" in f.data:
+        from .project import verify_origin
+
+        try:
+            verify_origin(f)
+        except StudioError as ex:
+            block(ex.code, str(ex))
+            step("restore_source", file="source-map.json")
+    if layers and deep:
+        support = capabilities("layers")
+        if not support["ok"]:
+            block("TOOLS", "图层环境不完整", missing=support["missing"])
+            step("doctor", task="layers")
     if not tools["ok"]:
         block("TOOLS", "剪辑工具或滤镜不完整", missing=tools["missing"])
         step("doctor", task="edit")
@@ -95,6 +113,8 @@ def health(db, backend, *, deep=False):
             "technical": record["technical"],
             "video": record["folder"] + "/film.mp4",
             "issues": record["issues"],
+            "subtitle_lang": record.get("subtitle_lang", "original"),
+            "stems": sorted(record.get("stems", {})),
         }
         if record["state"] == "HOLD":
             block("HOLD", "成片仍有缺项", cut=record["id"], issues=record["issues"])
@@ -103,7 +123,13 @@ def health(db, backend, *, deep=False):
     if not issues and not recoverable:
         if todo:
             if backend == "local":
-                step("ingest", unit=next(k for k in f.parents if states[k] != "CURRENT"))
+                unit = next(k for k in f.parents if states[k] != "CURRENT")
+                if unit in layers:
+                    step("compose", only=[k for k in layers if k in todo])
+                elif unit in archives:
+                    step("restore_source", unit=unit)
+                else:
+                    step("ingest", unit=unit)
             elif backend in ("h3", "loop"):
                 step("plan", scope="next")
             else:
@@ -126,6 +152,10 @@ def health(db, backend, *, deep=False):
         "revision": f.revision,
         "backend": backend,
         "assets_present": checked,
+        "languages": ["original", *f.data.get("translations", {})],
+        "effects": len(f.data.get("effects", [])),
+        "layers": len(layers),
+        "archive_shots": len(archives),
         "checked_media": deep and tools["ok"],
         "counts": dict(Counter(states.values())),
         "shots_total": len(f.shots),

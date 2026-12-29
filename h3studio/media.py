@@ -78,9 +78,14 @@ def ff(args, *, cwd=None, level="error", timeout=300):
     )[1]
 
 
-def capabilities(task="edit", *, burn=True, duck=True, rehearsal=True):
+def capabilities(task="edit", *, burn=True, duck=True, rehearsal=True, stems=False, fit=None):
     tools = []
-    require(task in ("plan", "edit", "simulate", "render", "qc", "packet"), "TASK", "未知自检任务")
+    require(
+        task
+        in ("plan", "edit", "simulate", "render", "qc", "packet", "layers", "scan", "kite", "reframe"),
+        "TASK",
+        "未知自检任务",
+    )
     if task != "plan":
         tools.extend(("ffmpeg", "ffprobe"))
     versions = {}
@@ -97,8 +102,34 @@ def capabilities(task="edit", *, burn=True, duck=True, rehearsal=True):
             need += ["select", "tile", "scale", "pad"]
         if task in ("simulate", "render"):
             need += ["ass", "color", "anoisesrc", "volume", "highpass", "lowpass", "amix"]
+        if task in ("layers", "kite"):
+            need += ["overlay", "color", "colorchannelmixer", "fade", "rotate"]
+        if task == "kite":
+            need += [
+                "geq",
+                "ass",
+                "anoisesrc",
+                "bandpass",
+                "tremolo",
+                "volume",
+                "afade",
+                "highpass",
+                "lowpass",
+            ]
+        if task == "reframe":
+            need += ["blackdetect", "scdet", "freezedetect", "setsar", "setpts", "settb"]
+            if burn:
+                need.append("subtitles")
+            if fit in (None, "blur"):
+                need += ["overlay", "boxblur", "eq", "split", "crop"]
+            if fit in (None, "cover"):
+                need += ["sendcmd", "crop"]
+        if task == "scan":
+            need += ["fps", "scdet", "silencedetect", "trim", "atrim", "apad", "aresample", "setsar"]
         if task == "edit":
-            need += ["blackdetect", "scdet", "freezedetect", "astats"]
+            if stems:
+                need.append("asplit")
+            need += ["blackdetect", "scdet", "freezedetect", "astats", "ametadata", "asetnsamples"]
             need += [
                 "xfade",
                 "acrossfade",
@@ -123,11 +154,20 @@ def capabilities(task="edit", *, burn=True, duck=True, rehearsal=True):
                 need.append("sidechaincompress")
             if rehearsal:
                 need += ["lowpass", "highpass", "tremolo", "asetrate"]
-        if task in ("simulate", "render", "edit"):
+        if task in ("simulate", "render", "edit", "layers", "kite", "reframe"):
             encoders = command(["ffmpeg", "-hide_banner", "-encoders"])[0]
-            missing.extend(e for e in ["libx264", "aac"] if not re.search(r"\s" + e + r"\s", encoders))
+            codecs = ["libx264"]
+            if task not in ("reframe", "layers"):
+                codecs.append("aac")
+            if task == "kite":
+                codecs += ["png", "pcm_s16le"]
+            if task == "edit" and stems:
+                codecs.append("flac")
+            missing.extend(e for e in codecs if not re.search(r"\s" + e + r"\s", encoders))
         missing.extend(
-            n for n in need if not re.search(r"(?m)^\s*[A-Za-z.]{2,4}\s+" + n + r"\s+", filters)
+            n
+            for n in dict.fromkeys(need)
+            if not re.search(r"(?m)^\s*[A-Za-z.]{2,4}\s+" + n + r"\s+", filters)
         )
     return {
         "ok": not missing,
@@ -181,7 +221,7 @@ def probe(path: Path, count=False):
         args += ["-count_frames", "-threads", "2"]
     args += [
         "-show_entries",
-        "format=duration,format_name:format_tags=comment:stream=codec_type,codec_name,width,height,duration,nb_read_frames,nb_frames,avg_frame_rate,sample_rate,channels",
+        "format=duration,format_name:format_tags=comment:stream=codec_type,codec_name,width,height,duration,start_time,nb_read_frames,nb_frames,avg_frame_rate,sample_rate,sample_aspect_ratio,channels:stream_tags=rotate:stream_side_data=rotation",
         "-of",
         "json",
         path.resolve(),
@@ -198,9 +238,17 @@ def probe(path: Path, count=False):
         hz = float(Fraction(rate))
     except (ValueError, ZeroDivisionError):
         hz = 0
+    rotation = next(
+        (meta["rotation"] for meta in v.get("side_data_list", []) if "rotation" in meta),
+        v.get("tags", {}).get("rotate", 0),
+    )
     return {
         "width": v.get("width"),
         "height": v.get("height"),
+        "rotation": _number(rotation) or 0,
+        "sar": v.get("sample_aspect_ratio", "1:1"),
+        "video_start": _number(v.get("start_time")),
+        "audio_start": _number(a.get("start_time")),
         "video": v.get("codec_name"),
         "audio": a.get("codec_name"),
         "hz": int(a.get("sample_rate", 0)),
@@ -294,9 +342,54 @@ def inspect_take(path, spec, *, metadata_only=False):
     return {"verdict": verdict(issues), "issues": issues, "media": info, "loudness": stats}
 
 
+def peak_db(path):
+    """Even a 50 ms foley transient is too short for a gated loudness measurement."""
+    log = ff(
+        [
+            *LOCAL,
+            "-i",
+            path,
+            "-map",
+            "0:a:0",
+            "-af",
+            "astats=measure_perchannel=none:measure_overall=Peak_level",
+            "-f",
+            "null",
+            "-",
+        ],
+        level="info",
+        timeout=600,
+    )
+    match = re.findall(r"Peak level dB:\s*(-?\d+(?:\.\d+)?|-inf)\s*$", log, re.M)
+    return float(match[-1]) if match else -math.inf
+
+
+def waveform(path, frames, limit=1600):
+    """Decode the actual master. Emit a bounded peak envelope in timeline order."""
+    samples = frames * (SAMPLE_RATE // FPS)
+    n = max(SAMPLE_RATE // 12, math.ceil(samples / limit))
+    audio = (
+        f"aresample={SAMPLE_RATE},atrim=end_sample={samples},asetnsamples=n={n}:p=0,"
+        "astats=metadata=1:reset=1:measure_perchannel=none:measure_overall=Peak_level,"
+        "ametadata=mode=print:key=lavfi.astats.Overall.Peak_level"
+    )
+    log = ff(
+        [*LOCAL, "-i", path, "-map", "0:a:0", "-af", audio, "-f", "null", "-"],
+        level="info",
+        timeout=max(300, math.ceil(frames / FPS)),
+    )
+    rows = re.findall(r"lavfi\.astats\.Overall\.Peak_level=(-?\d+(?:\.\d+)?|-inf)\s*$", log, re.M)
+    levels = [min(100, round(100 * 10 ** (float(db) / 40))) for db in rows]
+    require(0 < len(levels) <= limit, "WAVEFORM", "成片音轨不能提取可靠波形")
+    return {"samples_per_bin": n, "sample_rate": SAMPLE_RATE, "peaks": levels}
+
+
 def check_asset(path, kind):
     info = probe(path, count=True)
-    if kind in ("room", "music", "voice"):
+    if kind == "effect":
+        require(info["audio"] and (info["seconds"] or 0) > 0, "AUDIO_FILE", f"{path.name} 缺可用音轨")
+        require(peak_db(path) > -80, "BAD_AUDIO", f"{path.name} 音效无有效峰值")
+    elif kind in ("room", "music", "voice"):
         require(info["audio"] and (info["seconds"] or 0) > 0, "AUDIO_FILE", f"{path.name} 缺可用音轨")
         stats = meter(path)
         require(not audio_test(stats, minimum=-58), "BAD_AUDIO", f"{path.name} 太安静或缺响度证据")

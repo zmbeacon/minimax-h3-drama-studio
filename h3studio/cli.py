@@ -84,18 +84,52 @@ def parser():
             )
 
     p = op("doctor", "检查本机指定任务的必需能力，永不安装软件", False)
-    p.add_argument("--task", choices=["plan", "qc", "simulate", "edit", "packet"], default="edit")
+    p.add_argument(
+        "--task",
+        choices=["plan", "qc", "simulate", "edit", "packet", "layers", "scan", "kite", "reframe"],
+        default="edit",
+    )
+    p.add_argument("--stems", action="store_true", help="edit 任务额外检查 FLAC 和分轨滤镜")
+    for name, help in (
+        ("scan", "分析本地视频切点和静音，保留原文件"),
+        ("import-video", "按帧切分本地影片到独立的 local 工程"),
+    ):
+        p = op(name, help, project=name == "import-video")
+        p.add_argument("source", type=Path)
+        p.add_argument("--threshold", type=float, default=15)
+        p.add_argument("--min-frames", type=int, default=15)
+        p.add_argument(
+            "--cuts", type=_ids, help="人工切点，24 fps 帧号，逗号分隔。用 none 取消自动切点。"
+        )
+        if name == "import-video":
+            p.add_argument("--rights", required=True)
+            p.add_argument("--title")
+            p.add_argument("--approve", help="可选，指定 scan 输出的完整确认码")
     p = op("models", "查看锁定清单或只读核对缓存。默认全部，--project 只看待执行计划", False)
     p.add_argument("--project", type=Path)
     p.add_argument("--cache", type=Path)
     p.add_argument("--verify", action="store_true", help="逐字节校验，可能需要较长时间")
     scope(p)
+    p = op("preflight", "只读估算下一批权重搬运、临时盘、准备时间与可用 CU，不会预约或联网")
+    scope(p)
+    p.add_argument("--cache", type=Path, help="已授权的本机只读模型仓")
+    p.add_argument("--verify", action="store_true")
+    p.add_argument("--read-mib-s", type=float, help="持续有效搬运速度 MiB/s")
+    p.add_argument("--setup-s", type=float, default=120, help="模型传输之外的准备秒数")
+    p.add_argument("--free-gib", type=float, help="装好软件后的临时盘剩余 GiB")
+    p.add_argument("--cu-per-hour", type=float, help="手工提供的费率，单位 CU 每小时")
+    p.add_argument("--available-cu", type=float, help="手工提供的本次可用 CU")
     p = op("new", "新建空白或示例工程")
     src = p.add_mutually_exclusive_group(required=True)
     src.add_argument("--demo", action="store_true")
     src.add_argument("--minute", action="store_true", help="《留一分钟》人物走位示例")
+    src.add_argument("--kite", action="store_true", help="《风停以后》本机生成多图层、音效和双语字幕")
     src.add_argument("--idea")
     src.add_argument("--story", type=Path, help="UTF-8 story draft")
+    src.add_argument("--screenplay", type=Path, help="Fountain 子集或中文剧本")
+    p.add_argument(
+        "--resolution", choices=["720p", "1080p"], help="本地成片目标尺寸，图层工程预演也使用此尺寸"
+    )
     src.add_argument("--manifest", type=Path, help="validated schema 2 JSON, no automatic asset copy")
     p.add_argument("--title")
     p.add_argument("--seconds", type=int, default=6)
@@ -108,8 +142,24 @@ def parser():
     p.add_argument("--html", action="store_true")
     p = op("screening", "制作可单独解压审阅的精简副本，不含候选和制作账本", backend=True)
     p.add_argument("archive", type=Path)
+    p = op("handoff", "导出独立后期包，含干净画面、分轨、全部字幕、切点和可选 OTIO")
+    p.add_argument("cut")
+    p.add_argument("archive", type=Path)
+    p.add_argument("--otio", action="store_true")
     p = op("notes", "登记审片意见，仅记录，不调度")
     p.add_argument("file", type=Path)
+    p = op("reframe", "从无压字剪辑另存新画幅，按镜移动裁切窗口并保留原始音频流")
+    p.add_argument("cut")
+    p.add_argument("destination", type=Path)
+    p.add_argument("--aspect", choices=["landscape", "portrait", "square"], required=True)
+    p.add_argument("--resolution", choices=["720p", "1080p"], default="720p")
+    p.add_argument("--fit", choices=["blur", "pad", "cover"], default="blur")
+    p.add_argument("--focus", type=Path, help="cover 模式镜号到 [相对帧,x,y] 列表的 JSON")
+    p.add_argument("--subtitle-lang")
+    p.add_argument("--sidecar-only", action="store_true")
+    p = op("feedback", "预览审片页的字幕建议，仅用完整确认码应用，不执行文字意见")
+    p.add_argument("file", type=Path)
+    p.add_argument("--apply", metavar="DIGEST")
     p = op("revise", "以版本校验值保护剧本修改或回到历史剧本")
     src = p.add_mutually_exclusive_group(required=True)
     src.add_argument("--manifest", type=Path)
@@ -126,12 +176,18 @@ def parser():
     p.add_argument("--limit", type=int, default=50)
     p = op("simulate", "CPU 动态预演。不会连接显卡或外部服务")
     scope(p, auto=False)
+    p = op("compose", "只合成 layers 图层镜头，在 local 轨道保留候选")
+    scope(p, auto=False)
     p = op("preview", "一键 CPU 分镜、配音、剪辑、质检和审片。不会连接外部服务")
     examples = p.add_mutually_exclusive_group()
     examples.add_argument("--demo", action="store_true", help="新建并预演横屏《末班渡轮》")
     examples.add_argument("--minute", action="store_true", help="新建并预演竖屏《留一分钟》")
+    examples.add_argument("--kite", action="store_true", help="新建并预演横屏《风停以后》")
+    p.add_argument("--resolution", choices=["720p", "1080p"], help="新建 --kite 的图层尺寸，默认 720p")
     p.add_argument("--voices", choices=["auto", "guide", "system"], default="auto")
     p.add_argument("--fresh", action="store_true", help="即使成片完全匹配也新增剪辑版本")
+    p.add_argument("--stems", action="store_true", help="同时导出独立 FLAC 分轨")
+    p.add_argument("--subtitle-lang", default="original", help="选择主字幕轨，默认原文")
     cache(p)
     p.add_argument("--sidecar-only", action="store_true")
     p.add_argument("--otio", action="store_true")
@@ -151,7 +207,9 @@ def parser():
     p.add_argument("--reason", default="editor choice")
     p = op("align", "使用已配置的本地 Qwen ASR 与时间对齐模型复核原生对白", backend=True)
     p.add_argument("unit")
-    p = op("edit", "合成新剪辑、SRT 和技术检查报告", backend=True)
+    p = op("edit", "合成新剪辑、SRT、WebVTT 和技术检查报告", backend=True)
+    p.add_argument("--stems", action="store_true", help="同时导出独立 FLAC 分轨")
+    p.add_argument("--subtitle-lang", default="original", help="选择主字幕轨，默认原文")
     p.add_argument("--chapter")
     p.add_argument("--voices", choices=["guide", "system"], default="guide", help="simulation only")
     p.add_argument("--reuse", action="store_true", help="允许返回已复核的相同成片，不重复混音或编码")
@@ -172,6 +230,11 @@ def parser():
     p = op("receive", "按任务记录接收回执。可多次运行")
     p.add_argument("ticket")
     p.add_argument("folder", type=Path)
+    p = op("inspect-return", "只读核对回传目录、提交编号和文件，不结算或重发")
+    p.add_argument("ticket")
+    p.add_argument("folder", type=Path)
+    p = op("resume-loop", "仅继续本项目的本机模拟回环，拒绝真实批次或不确定的提交")
+    p.add_argument("ticket")
     p = op("lost", "经人工核对仍无回执，将单项任务记为失联并计入成本")
     p.add_argument("task")
     p.add_argument("--reason", required=True)
@@ -204,13 +267,37 @@ def _progress(current, total, key):
 
 def dispatch(args):
     act = args.action
+    if act in ("import-video", "scan"):
+        from .recut import analyze, import_video
+
+        options = {
+            "threshold": args.threshold,
+            "min_frames": args.min_frames,
+            "manual": []
+            if args.cuts == ["none"]
+            else [int(v) for v in args.cuts]
+            if args.cuts
+            else None,
+        }
+        if act == "scan":
+            return analyze(args.source, **options)
+        return import_video(
+            args.project,
+            args.source,
+            rights=args.rights,
+            title=args.title,
+            approval=args.approve,
+            progress=_progress,
+            **options,
+        )
     if act == "schema":
         if args.out:
             save(args.out, FILM)
             return {"file": str(args.out)}
         return {"schema": FILM}
     if act == "doctor":
-        result = capabilities(args.task)
+        require(not args.stems or args.task == "edit", "TASK", "--stems 用于 doctor --task edit")
+        result = capabilities(args.task, stems=args.stems)
         result["task"] = args.task
         if args.task != "plan":
             result["cjk_font"] = available_font()
@@ -235,16 +322,58 @@ def dispatch(args):
     if act == "restore":
         return restore(args.archive, args.sha256, args.destination)
     root = args.project
+    if act == "preview":
+        require(0 <= args.cache_mib <= 1048576, "CACHE_BUDGET", "缓存限额超出范围")
+        if args.kite or args.demo or args.minute:
+            require(
+                args.subtitle_lang == "original" or args.kite and args.subtitle_lang == "en",
+                "LANGUAGE",
+                "内置图层样例有 original 和 en 字幕，其他样例仅有 original",
+            )
+            if args.otio:
+                from .timeline import require_otio
+
+                require_otio()
+        if args.stems:
+            tools = capabilities("edit", stems=True, burn=False, duck=False)
+            require(tools["ok"], "TOOL_MISSING", f"预演分轨缺少 {tools['missing']}")
+    if act in ("new", "preview") and args.kite:
+        from .kite import create_kite
+
+        f = create_kite(root, progress=_progress, resolution=args.resolution or "720p")
+        if act == "new":
+            return {
+                **f.summary(),
+                "file": str(f.root / "film.json"),
+                "needs_story_review": True,
+                "gpu_seconds": 0,
+            }
+        with Ledger(f) as db:
+            return preview(db, args)
+    if act == "preview":
+        require(
+            not args.resolution,
+            "RESOLUTION",
+            "已有项目使用 film.json 里的 resolution，只有新建 --kite 能从这里指定尺寸",
+        )
     if act == "new":
         if args.demo:
             data = demo()
         elif args.minute:
             data = minute()
+        elif args.screenplay:
+            from .screenplay import import_script
+
+            data = import_script(
+                args.screenplay.read_text("utf-8-sig"), title=args.title, aspect=args.aspect
+            )
         elif args.manifest:
             data = read_json(args.manifest)
         else:
             idea = args.story.read_text("utf-8-sig") if args.story else args.idea
             data = draft(idea, args.title, args.seconds, args.aspect)
+        if args.resolution:
+            data["resolution"] = args.resolution
         f = create(root, data)
         return {**f.summary(), "file": str(f.root / "film.json"), "needs_story_review": True}
     if act == "preview" and (args.demo or args.minute):
@@ -263,6 +392,23 @@ def dispatch(args):
         planner = Planner(db, backend)
         if act == "status":
             return {**f.summary(), **planner.status()}
+        if act == "preflight":
+            from .preflight import preflight
+
+            real = Planner(db, "h3")
+            if args.next_batch is None and not any(_kwargs(args).values()):
+                args.next_batch = "*"
+            scenario, _ = _plan(real, args)
+            return preflight(
+                scenario,
+                cache=args.cache,
+                verify=args.verify,
+                read_mib_s=args.read_mib_s,
+                setup_s=args.setup_s,
+                free_gib=args.free_gib,
+                cu_per_hour=args.cu_per_hour,
+                available_cu=args.available_cu,
+            )
         if act == "health":
             from .health import health
 
@@ -281,6 +427,28 @@ def dispatch(args):
             from .board import notes
 
             return notes(db, args.file)
+        if act == "reframe":
+            from .reframe import reframe
+
+            return reframe(
+                db,
+                args.cut,
+                args.destination,
+                aspect=args.aspect,
+                resolution=args.resolution,
+                fit=args.fit,
+                focus=read_json(args.focus) if args.focus else None,
+                language=args.subtitle_lang,
+                burn=not args.sidecar_only,
+            )
+        if act == "handoff":
+            from .handoff import handoff
+
+            return handoff(db, args.cut, args.archive, otio=args.otio)
+        if act == "feedback":
+            from .board import feedback
+
+            return feedback(db, args.file, args.apply)
         if act == "screening":
             from .board import screening
 
@@ -296,6 +464,23 @@ def dispatch(args):
             return {**p, "graphs": {j["id"]: graph(j) for j in p["jobs"]}} if args.graphs else p
         if act == "simulate":
             return local_run(db, planner.plan(**_kwargs(args)), progress=_progress)
+        if act == "compose":
+            require(not args.casting, "SCOPE", "图层合成只接受具体镜头")
+            units = (
+                args.only
+                or args.redo
+                or [k for k in f.scope(args.chapter) if f.shots[k]["mode"] == "layers"]
+            )
+            require(
+                units and all(k in f.shots and f.shots[k]["mode"] == "layers" for k in units),
+                "LAYER_MODE",
+                "请指定使用 layers 模式的镜头",
+            )
+            return local_run(
+                db,
+                Planner(db, "local").plan(**{"redo" if args.redo else "only": units}),
+                progress=_progress,
+            )
         if act == "preview":
             return preview(db, args)
         if act == "ingest":
@@ -330,6 +515,8 @@ def dispatch(args):
                 otio=args.otio,
                 cache_mib=args.cache_mib,
                 reuse=args.reuse,
+                stems=args.stems,
+                subtitle_lang=args.subtitle_lang,
                 progress=_progress,
             )
         if act == "deliver":
@@ -352,6 +539,14 @@ def dispatch(args):
             }
         if act == "receive":
             return receive(db, args.ticket, args.folder)
+        if act == "inspect-return":
+            from .recovery import inspect_return
+
+            return inspect_return(db, args.ticket, args.folder)
+        if act == "resume-loop":
+            from .recovery import resume_loop
+
+            return resume_loop(db, args.ticket)
         if act == "lost":
             db.abandon(args.task, args.reason)
             return {"state": "LOST", "task": args.task}
@@ -362,7 +557,9 @@ def dispatch(args):
 
 def preview(db, args):
     from .board import review_page
+    from .captions import check_language
 
+    check_language(db.film, args.subtitle_lang)
     try:
         plan = Planner(db, "sim").plan()
     except StudioError as exc:
@@ -387,6 +584,8 @@ def preview(db, args):
                 progress=_progress,
                 cache_mib=args.cache_mib,
                 reuse=not args.fresh,
+                stems=args.stems,
+                subtitle_lang=args.subtitle_lang,
             )
             break
         except StudioError as exc:

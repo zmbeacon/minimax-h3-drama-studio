@@ -32,6 +32,7 @@ class Board:
     def __init__(self, width, height, font):
         self.w = width
         self.h = height
+        self.font = font
         self.events = []
         self.window = "0:00:00.00,0:03:00.00"
         self.header = f"""[Script Info]

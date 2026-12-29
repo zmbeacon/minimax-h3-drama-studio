@@ -19,6 +19,8 @@ from .util import canonical, digest, inside, loads, put_text, read_json, require
 def revise(db: Ledger, data, base):
     old = db.film
     target = Film(data, db.root)
+    if "origin" in target.data:
+        verify_origin(target)
     require(target.id == old.id, "PROJECT_ID", "修改不能跨工程")
     require(
         base == old.revision == Film.load(db.root).revision,
@@ -52,9 +54,38 @@ def revise(db: Ledger, data, base):
     return report
 
 
+def verify_origin(film):
+    event = inside(film.root, "source-map.json")
+    require(event.is_file(), "DAMAGED", "缺少原片切分记录 source-map.json")
+    from .util import fingerprint
+
+    doc = read_json(event)
+    require(
+        isinstance(doc, dict)
+        and doc.get("approval")
+        == film.data["origin"]["analysis"]
+        == fingerprint({k: v for k, v in doc.items() if k != "approval"})
+        and doc["sha256"] == film.data["origin"]["sha256"]
+        and doc["frames"] == film.data["origin"]["frames"],
+        "DAMAGED",
+        "原片切分记录已被修改",
+    )
+    records = {item["id"]: (item["start"], item["frames"]) for item in doc["segments"]}
+    for k, shot in film.shots.items():
+        if "source_in" in shot:
+            require(
+                records.get(k) == (shot["source_in"], shot["source_frames"]),
+                "SOURCE_RANGE",
+                f"{k} 原片信息不匹配，请通过 trim 和 frames 改变剪辑区间",
+            )
+
+
 def _source_files(db):
     # Explicit allow list. Never recurse over a user's untracked files or home folder.
     paths = {"film.json"}
+    if "origin" in db.film.data:
+        verify_origin(db.film)
+        paths.add("source-map.json")
     paths.update(asset["file"] for asset in db.film.assets.values() if "file" in asset)
     for row in db.rows("SELECT * FROM tasks WHERE path IS NOT NULL"):
         rel = row["path"]
@@ -158,7 +189,7 @@ def verify_snapshot(archive, extract=None):
             )
         for rel, expected in manifest["files"].items():
             require(
-                rel in {"film.json", ".h3/ledger.sqlite3"}
+                rel in {"film.json", ".h3/ledger.sqlite3", "source-map.json"}
                 or rel.startswith(
                     ("takes/", "cuts/", "assets/", "deliveries/", ".h3/alignment/", ".h3/speech/")
                 ),

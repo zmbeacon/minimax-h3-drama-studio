@@ -19,14 +19,16 @@ class N {
   showModal(){this.open=true}
   close(){this.open=false;this.onclose?.()}
   pause(){this.paused=true}
+  focus(){this.focused=true}
   click(){this.onclick?.()}
 }
-function bind(withCut=true,extra={},screening=false){
+function bind(withCut=true,extra={},screening=false,change=()=>{}){
   const records={};
   const get=k=>(records[k]??=new N(k));
   const shots=[1,2,3].map(i=>({chapter:1,title:"A",beat:"第"+i+"镜",id:"S0"+i,takes:[{id:"t"+i,selected:true,number:i}],state:"CURRENT",start:(i-1)*24,end:i*24}));
   const cut=withCut?{id:"c1",media:"film.mp4",state:"SIMULATION",qc:{verdict:"PASS",issues:[],media:{},levels:{}},files:{}}:null;
   if(cut)Object.assign(cut.qc,extra);
+  change(shots,cut);
   if(screening) for(const shot of shots){shot.selection=shot.takes[0].id;shot.takes=[];}
   get("model").textContent=JSON.stringify({id:"p",revision:"abc",version:"2",title:"test",backend:"sim",fps:24,frames:72,assets:[],shots,cut,warnings:[],chapters:1,screening});
   for(const page of ["shots","cast","checks"]){
@@ -108,4 +110,48 @@ test("subtle motion stays accessible without becoming a freeze warning",()=>{
   assert.equal(jumps[0].textContent,"查看微动段");
   jumps[0].click();
   assert.equal(n.player.currentTime,2.5);
+});
+test("the waveform seeks by frame, updates the needle and tracks sidecar cues",()=>{
+  const n=bind(true,{waveform:{peaks:[0,90,26,0]}},false,(_,cut)=>{
+    cut.burned=false;
+    cut.captions=[{start:2,end:12,text:"First"},{start:24,end:42,text:"Second"}];
+  });
+  assert.equal(n.peaks.children.length,4);
+  assert.equal(n.peaks.children[1].style.height,"90%");
+  n.scrub.value="31";n.scrub.oninput();
+  assert.equal(n.player.currentTime,31/24);
+  assert.equal(n.scrub["aria-valuetext"],"00:01:07");
+  assert.equal(n.current.textContent,"S02　第2镜");
+  assert.equal(n.sub.textContent,"Second");
+  n.player.currentTime=42/24;n.player.onseeked();
+  assert.equal(n.sub.textContent,"");
+  n.player.currentTime=3;n.player.ontimeupdate();
+  assert.equal(n.needle.style.left,"100%");
+  assert.equal(n.scrub.value,"71");
+});
+test("text and two caption suggestions share a shot, revisions survive switching",async()=>{
+  const n=bind(true,{},false,(shots,cut)=>{
+    shots[0].lines={original:"回家。",en:"Go back."};
+    cut.subtitle_lang="en";cut.files={"captions.en.vtt":"1","stem-room.flac":"2"};
+  });
+  assert.equal(n.line.textContent,"“Go back.”");
+  n.suggest.click();assert.equal(n.replacement.focused,true);
+  n.replacement.oninput({target:{value:"Come home."}});
+  n.language.value="original";n.language.onchange();
+  n.replacement.oninput({target:{value:"回家吧。"}});
+  n.note.oninput({target:{value:"再慢些"}});
+  assert.equal(n.nnotes.textContent,1);
+  n.next.click();assert.equal(n.reader.hidden,true);
+  n.prev.click();assert.equal(n.replacement.value,"回家吧。");
+  n.export.click();
+  assert.deepEqual(JSON.parse(await n.download.text()).items,[
+    {shot:"S01",take:"t1",note:"再慢些",captions:{en:"Come home.",original:"回家吧。"}}
+  ]);
+  n.replacement.oninput({target:{value:""}});
+  n.language.value="en";n.language.onchange();
+  assert.equal(n.replacement.value,"Come home.");
+  n.replacement.oninput({target:{value:"Go back."}});
+  n.note.oninput({target:{value:""}});
+  assert.equal(n.export.disabled,true);
+  assert.deepEqual(n.checks.querySelectorAll("a").map(a=>a.download),["captions.en.vtt","stem-room.flac"]);
 });

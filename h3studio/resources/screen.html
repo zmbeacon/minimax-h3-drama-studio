@@ -22,8 +22,19 @@
     <div id="stage"><video id="player" preload="metadata" playsinline controls aria-label="全片预览"></video>
     <div id="empty" hidden><strong>分镜预览</strong><p>这版剧本还没有对应的剪辑。可以先审阅分镜，给每个镜头留意见。</p></div></div>
     <div class="rail"><span id="chapter"></span><span class="fill"></span><button id="prev" aria-label="上一个镜头">‹</button><output id="timer"></output><button id="next" aria-label="下一个镜头">›</button></div>
+    <div id="wave" hidden><div id="peaks" aria-hidden="true"></div><span id="needle"></span>
+      <input type="range" id="scrub" min="0" step="1" value="0" aria-label="拖动声音波形逐帧定位">
+    </div>
     <div id="timeline" aria-label="镜头时间轴"></div>
-    <div class="annotation"><h2 id="current"></h2><p id="line"></p>
+    <output id="sub" hidden></output>
+    <div class="annotation"><h2 id="current"></h2><div id="reader" hidden>
+      <div class="languages"><select id="language" aria-label="审阅字幕语言"></select>
+        <p id="line"></p><button id="suggest">改字幕</button></div>
+      <div id="editor" hidden>
+        <label for="replacement">建议替换为（仅改字幕，不改原声）</label>
+        <textarea id="replacement" rows="2" maxlength="600" placeholder="留空撤销本条建议"></textarea>
+      </div>
+    </div>
       <label for="note">这条镜头需要怎么改？</label><textarea rows="2" id="note" placeholder="例如　保留画面，把旁白推迟半秒。" maxlength="1000"></textarea>
       <div class="noteFoot"><p id="hint">意见仅暂存于本页。关闭前请导出，意见不会触发生成。</p><button id="compare">查看候选</button></div>
     </div>

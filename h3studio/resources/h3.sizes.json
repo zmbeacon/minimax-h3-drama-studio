@@ -1,0 +1,47 @@
+{
+  "encoder": {
+    "sha256": "bc2ced0fbea64757fa9acddccfc0b3f4819d1dcf1da6c124d690d368be283923",
+    "bytes": 27141342152,
+    "revision": "7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e"
+  },
+  "video": {
+    "sha256": "7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522",
+    "bytes": 5207808496,
+    "revision": "7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e"
+  },
+  "audio": {
+    "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+    "bytes": 605254808,
+    "revision": "7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e"
+  },
+  "frames": {
+    "sha256": "e889202c41dafb67b10d67b97f0d8541508036a6090af23425a5c2615d03c47a",
+    "bytes": 20970379616,
+    "revision": "7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e"
+  },
+  "reference": {
+    "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779",
+    "bytes": 20970379616,
+    "revision": "7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e"
+  },
+  "turbo": {
+    "sha256": "2339acdf19bfe123f46b971ea35d367a84adb85de43627e1eceafa5a5b2b111e",
+    "bytes": 1956193000,
+    "revision": "7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e"
+  },
+  "still": {
+    "sha256": "83eb140f1ff95c068f8a6886e6d3f3d0d4ab2e07bb2fe6d2ef992a51146ee622",
+    "bytes": 20979314802,
+    "revision": "bacff39403ac8e4a4cb6e34d5a130455b3da3bf2"
+  },
+  "still_vae": {
+    "sha256": "d80e9c2e5cfc9844869961ff5a58c9a9e52182df6bfb30b26018dd7f348721af",
+    "bytes": 1168505312,
+    "revision": "bacff39403ac8e4a4cb6e34d5a130455b3da3bf2"
+  },
+  "fast": {
+    "sha256": "851b2dc9670ed864b7f1e951ac9da047d83b1c04ded9bfcc1a9e5bba0ee33f80",
+    "bytes": 22213723064,
+    "revision": "82eff2a6eee6c962846879f4bab52610a4df24d3"
+  }
+}

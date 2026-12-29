@@ -93,11 +93,12 @@ def local_run(db: Ledger, plan, *, files=None, renderer=render_proxy, progress=N
         return {"backend": backend, "rendered": [], "skipped": plan["skipped"]}
     if backend == "local":
         require(
-            files and set(files) == {j["unit"] for j in plan["jobs"]},
+            set(files or {}) == {j["unit"] for j in plan["jobs"] if j["camera"].get("mode") != "layers"},
             "FILES",
             "仅导入指定任务对应的文件",
         )
-    caps = capabilities("simulate" if backend == "sim" else "qc")
+    has_layers = any(j["camera"].get("mode") == "layers" for j in plan["jobs"])
+    caps = capabilities("layers" if has_layers else "simulate" if backend == "sim" else "qc")
     require(caps["ok"], "TOOL_MISSING", f"需要 {caps['missing']}")
     precheck(db, plan)
     confirm(db, plan, plan["approval"])
@@ -111,7 +112,13 @@ def local_run(db: Ledger, plan, *, files=None, renderer=render_proxy, progress=N
                 progress(i + 1, len(ticket["jobs"]), key)
             check_inputs(db, job)
             path = output_path(db, job)
-            if backend == "sim":
+            if job["camera"].get("mode") == "layers":
+                from .layers import compose
+
+                with staged_file(path) as tmp:
+                    compose(db.film, job, tmp, sim=backend == "sim")
+                check_inputs(db, job)
+            elif backend == "sim":
                 with staged_file(path) as tmp:
                     renderer(job, tmp, db.film.id)
             else:

@@ -43,7 +43,7 @@ BOOL = {"type": "boolean"}
 REFS = arr(ID, 0, 9)
 ASSET = obj(
     {
-        "kind": enum("actor", "location", "prop", "voice", "room", "music"),
+        "kind": enum("actor", "location", "prop", "voice", "room", "music", "effect"),
         "name": txt(128),
         "description": txt(),
         "file": txt(512),
@@ -84,6 +84,54 @@ SPEECH = obj(
     },
     ("mode",),
 )
+MARK = obj(
+    {
+        "x": num(-2, 3, "number"),
+        "y": num(-2, 3, "number"),
+        "width": num(0.01, 4, "number"),
+        "angle": num(-360, 360, "number"),
+    },
+    ("x", "y", "width"),
+)
+WAYPOINT = obj({**MARK["properties"], "frame": num(1, 3599)}, ("frame", "x", "y", "width"))
+RESPONSE = obj(
+    {"follow": ID, "soft": ID, "strong": ID, "threshold_db": num(-65, -12, "number")}, ("follow", "soft")
+)
+LAYER = obj(
+    {
+        "asset": ID,
+        "start": MARK,
+        "end": MARK,
+        "path": arr(WAYPOINT, 1, 12),
+        "clock": enum("layer", "shot"),
+        "in": num(0, 3600),
+        "out": num(1, 3600),
+        "ease": enum("linear", "smooth"),
+        "opacity": num(0, 1, "number"),
+        "fade_in": num(0, 3600),
+        "fade_out": num(0, 3600),
+    },
+    ("asset", "start"),
+)
+COLOR = {"type": "string", "pattern": r"^[0-9a-fA-F]{6}$"}
+SHA = {"type": "string", "pattern": r"^[0-9a-f]{64}$"}
+ORIGIN = obj(
+    {"rights": txt(512), "sha256": SHA, "frames": num(6, 7200 * 24), "analysis": SHA},
+    ("rights", "sha256", "frames", "analysis"),
+)
+EFFECT = obj(
+    {
+        "shot": ID,
+        "asset": ID,
+        "at": num(0, 1439),
+        "gain_db": num(-60, 12, "number"),
+        "in": num(0, 1000000),
+        "frames": num(1, 1440),
+        "fade_in": num(0, 720),
+        "fade_out": num(0, 720),
+    },
+    ("shot", "asset", "at"),
+)
 SHOT = obj(
     {
         "id": ID,
@@ -97,7 +145,12 @@ SHOT = obj(
         "axis": enum("A", "B", "neutral"),
         "bridge": txt(400),
         "size": enum("wide", "medium", "close", "detail"),
-        "mode": enum("text", "reference", "continue", "keyframes"),
+        "mode": enum("text", "reference", "continue", "keyframes", "layers"),
+        "layers": arr(LAYER, 1, 8),
+        "response": RESPONSE,
+        "paper": COLOR,
+        "source_in": num(0, 7200 * 24 - 1),
+        "source_frames": num(6, 1440),
         "quality": enum("draft", "standard"),
         "from": ID,
         "first": ID,
@@ -142,6 +195,7 @@ FILM = {
             "id": ID,
             "title": txt(180),
             "aspect": enum("landscape", "portrait", "square"),
+            "resolution": enum("720p", "1080p"),
             "style": txt(1000),
             "concept": txt(32000),
             "language": enum("Chinese", "English"),
@@ -149,6 +203,9 @@ FILM = {
             "chapters": arr(CHAPTER, 1, 256),
             "room": TRACK,
             "music": TRACK,
+            "effects": arr(EFFECT, 0, 2048),
+            "translations": mapping(mapping(txt(600))),
+            "origin": ORIGIN,
             "policy": POLICY,
         },
         ("schema", "id", "title", "aspect", "style", "assets", "chapters"),

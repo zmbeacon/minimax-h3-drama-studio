@@ -1,6 +1,6 @@
 # 制作手册
 
-2.1 正式版用户请同时阅读 [特性、缓存与迁移](WORKFLOW.md)。本页描述与 2.0 共用的基础流程。
+2.2 预览版用户请同时阅读 [特性、缓存与迁移](WORKFLOW.md)。本页描述与 2.0 共用的基础流程。
 
 全篇以 `studio` 代指在仓库根目录执行的 `python -X utf8 studio.py`。也可以直接运行独立包里的 `python -X utf8 studio.pyz`。普通用户在宿主中描述需求即可。命令面向 Agent 和调试人员。
 
@@ -29,7 +29,7 @@ python studio.py report studio-data/river
 ### 拍摄之前
 
 - `doctor --task plan` 只检查 Python 层。`simulate`、`packet`、`qc`、`edit` 按工作检查本机能力。安装 FFmpeg 后要能从同一终端找到 ffprobe。缺中文字体可先用外挂字幕。Linux 可使用 Noto Sans CJK SC。
-- 用 `new PROJECT --manifest FILM.json` 新建。自有素材需要放在新建工程的 `assets/`，与剧本相对路径一致。`new --story STORY.txt` 或 `--idea TEXT --seconds 30 --aspect portrait` 生成计时草稿。宿主再按 [导演指南](../.agents/skills/h3-studio-21/references/direct.md) 编剧。
+- 用 `new PROJECT --manifest FILM.json` 新建。自有素材需要放在新建工程的 `assets/`，与剧本相对路径一致。`new --story STORY.txt` 或 `--idea TEXT --seconds 30 --aspect portrait` 生成计时草稿。宿主再按 [导演指南](../.agents/skills/h3-studio-22-preview/references/direct.md) 编剧。
 - `check PROJECT --media` 检查所有登记素材的字节内容、格式和声音。`schema` 输出指定版本的约束。未知字段、重名、非法路径、角色错绑、无解释的站位突变、引用循环和旧版格式都会被拒绝。
 - `board PROJECT` 返回文字分镜。`board PROJECT --html --backend sim` 可以在无成片时审分镜。已经打开的页面是生成时的快照，切换候选或重剪后重新生成。
 

@@ -4,18 +4,18 @@ from __future__ import annotations
 
 import math
 import os
-import re
 import shutil
 import tempfile
 from fractions import Fraction
 from pathlib import Path
 
 from . import FPS, __version__
-from .captions import arrange
+from .captions import burn_copy, burn_filter, check_language, write_tracks
 from .conform import DEFAULT_MIB, Conform
 from .diagnostics import scan_native, scan_picture
+from .effects import effect_bus
 from .engine import media_for_cut
-from .film import ASPECTS, SPOKEN, Film
+from .film import SPOKEN, Film
 from .media import (
     AAC,
     ENCODE,
@@ -28,13 +28,14 @@ from .media import (
     check_master,
     ff,
     meter,
+    probe,
     sheet,
     verdict,
+    waveform,
 )
-from .previz import SIZES
 from .speech import SAMPLES, alignment_path, prepare_voice, source_voice, voice_bus
-from .timeline import cues, layout, srt, write_otio
-from .util import StudioError, digest, fingerprint, inside, now, put_text, read_json, require, save, uid
+from .timeline import layout, write_otio
+from .util import StudioError, digest, fingerprint, inside, now, read_json, require, save, uid
 
 INTERMEDIATE = [
     "-c:v",
@@ -98,6 +99,10 @@ def _speech(film, edl, temp, sim, voices, post_inputs):
             end=line["start"] + n, timing="proxy" if proxy else "voice", sha256=sha, levels=stats
         )
         parts.append((line["start"], path))
+        if "response" in shot:
+            from .performance import prepare_response
+
+            prepare_response(film, shot, e, path, post_inputs)
     bus = None
     if parts:
         bus = temp / "dialogue.wav"
@@ -115,14 +120,14 @@ def _frame_clock(speed, frames):
     return f"settb=1/{FPS * ratio.numerator},setpts=N*{ratio.denominator},fps={FPS}:round=up"
 
 
-def _segment(path, e, size, work, sim, limits):
+def _segment(path, e, size, work, sim, limits, film=None):
     w, h = size
     dur = e["frames"] / FPS
     n = e["frames"] * SAMPLES
     offset = e["in"] / FPS
     speed = e["speed"]
     clip = work / ("v_" + e["shot"] + ".mkv")
-    mode = e["line"]["mode"]
+    mode = "mute" if e.get("raw_silent") else e["line"]["mode"]
     is_spoken = mode == "native" and not sim
     video = (
         f"trim=start_frame={e['in']}:end_frame={e['out_exclusive']},"
@@ -131,6 +136,13 @@ def _segment(path, e, size, work, sim, limits):
         f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,"
         f"tpad=stop_mode=clone:stop_duration=0.1,trim=end_frame={e['frames']},format=yuv420p"
     )
+    plates = []
+    if e.get("response", {}).get("states"):
+        from .performance import performance_graph
+
+        plates, video = performance_graph(film, e, size, video)
+    else:
+        video = "[0:v:0]" + video
     if e["fade_out"]:
         video += f",fade=t=out:s={e['frames'] - e['fade_out']}:n={max(1, e['fade_out'] - 1)}"
     target = -32 if sim else (-18 if is_spoken else -22)
@@ -142,6 +154,17 @@ def _segment(path, e, size, work, sim, limits):
     end_fade = max(fade, e["fade_out"] / FPS)
     if mode == "mute":
         sound = "anullsrc=r=48000:cl=stereo"
+    elif "origin" in e:
+        # Archive shots share a continuous soundtrack. Preserve its dynamics and edit points.
+        # A loudness normalizer, edge fades or atempo=1 on every micro-cut would change it.
+        sound = (
+            f"[0:a:0]aresample=48000,atrim=start_sample={e['in'] * SAMPLES}:"
+            f"end_sample={e['out_exclusive'] * SAMPLES},asetpts=N/SR/TB"
+        )
+        if speed != 1:
+            sound += f",atempo={speed:.8f}"
+        if e["fade_out"]:
+            sound += f",afade=t=out:st={dur - end_fade:.6f}:d={end_fade:.6f}"
     else:
         sound = (
             f"[0:a:0]atrim=start={offset:.9f}:end={offset + dur * speed:.9f},asetpts=PTS-STARTPTS,"
@@ -150,23 +173,23 @@ def _segment(path, e, size, work, sim, limits):
             f"afade=t=out:st={dur - end_fade:.6f}:d={end_fade:.6f}"
         )
     sound += f",apad=whole_len={n},atrim=end_sample={n},asetpts=N/SR/TB"
-    ff(
+    from .layers import _render
+
+    _render(
+        [*LOCAL, "-i", path, *plates],
+        f"{video}[vv];{sound}[aa]",
         [
-            *LOCAL,
-            "-i",
-            path,
-            "-filter_complex",
-            f"[0:v:0]{video}[vv];{sound}[aa]",
             "-map",
             "[vv]",
             "-map",
             "[aa]",
             *INTERMEDIATE,
             clip,
-        ]
+        ],
+        timeout=max(300, int(dur * 12)),
     )
     stats = None
-    if mode != "mute":
+    if mode != "mute" and "origin" not in e:
         stats = meter(clip) | {"spoken": is_spoken, "shot": e["shot"]}
         require(
             not audio_test(stats, minimum=limits["min_spoken_lufs"] if is_spoken else -55),
@@ -211,19 +234,22 @@ def _merge(group, output):
     return output, length, group[-1][2], group[-1][3]
 
 
-def _master(merged, voices, tracks, edl, out, burn, font, work):
+def _master(merged, voices, tracks, edl, out, burn, font, work, effects=None, stems=False):
     """Mix a continuous bed once across chapter/shot boundaries. Duck only around speech."""
     length = edl["frames"]
     samples = length * SAMPLES
     secs = length / FPS
     args = [*LOCAL, "-i", merged]
     mix = ["[original]"]
+    names = ["original"]
     filters = ["[0:a]aresample=48000,asetpts=N/SR/TB[original]"]
     idx = 1
-    if voices:
-        args.extend([*LOCAL, "-i", voices])
-        mix.append(f"[{idx}:a]")
-        idx += 1
+    for label, source in (("dialogue", voices), ("effects", effects)):
+        if source:
+            args.extend([*LOCAL, "-i", source])
+            mix.append(f"[{idx}:a]")
+            names.append(label)
+            idx += 1
     for typ, track in tracks.items():
         args.extend(["-stream_loop", "-1", *LOCAL, "-i", track["file"]])
         start = track.get("offset", 0) * SAMPLES
@@ -262,19 +288,42 @@ def _master(merged, voices, tracks, edl, out, burn, font, work):
                 stream += f"[music_raw];[music_raw][{idx}:a]sidechaincompress=threshold=0.18:ratio=3:attack=35:release=400"
         filters.append(stream + f"[{typ}]")
         mix.append(f"[{typ}]")
+        names.append(typ)
         idx += 1
+    extra = []
+    edl["stems"] = {}
+    if stems:
+        for i, (name, audio) in enumerate(zip(names, mix, strict=True)):
+            filters.append(
+                f"{audio}aresample=48000,aformat=channel_layouts=stereo,"
+                f"apad=whole_len={samples},atrim=end_sample={samples},asplit=2[bus{i}][tap{i}]"
+            )
+            mix[i] = f"[bus{i}]"
+            leaf = f"stem-{name}.flac"
+            extra.extend(
+                [
+                    "-map",
+                    f"[tap{i}]",
+                    "-c:a",
+                    "flac",
+                    "-frame_size",
+                    "4608",
+                    "-sample_fmt",
+                    "s32",
+                    "-ar",
+                    "48000",
+                    "-ac",
+                    "2",
+                    out.resolve().parent / leaf,
+                ]
+            )
+            edl["stems"][name] = leaf
     filters.append(
         "".join(mix) + f"amix=inputs={len(mix)}:duration=first:normalize=0,"
         f"alimiter=limit=0.79:level=0:latency=1,aresample=48000,apad=whole_len={samples},atrim=end_sample={samples}[final]"
     )
     if burn:
-        # Relative ASCII filter argument, independent of punctuation in the real project path.
-        text_style = edl["text_style"]
-        style = (
-            f"FontName={font},FontSize={text_style['font']},Outline=1.25,Shadow=0.4,"
-            f"MarginV={text_style['bottom']},MarginL=14,MarginR=14,Alignment=2,WrapStyle=2"
-        )
-        args += ["-vf", f"subtitles=captions.srt:force_style='{style}'"]
+        args += ["-vf", burn_filter(edl["text_style"], font)]
     ff(
         [
             *args,
@@ -290,6 +339,7 @@ def _master(merged, voices, tracks, edl, out, burn, font, work):
             "-movflags",
             "+faststart",
             out.resolve(),
+            *extra,
         ],
         cwd=work,
         timeout=max(600, math.ceil(secs * 5)),
@@ -367,8 +417,15 @@ def edit(
     progress=None,
     cache_mib=DEFAULT_MIB,
     reuse=False,
+    stems=False,
+    subtitle_lang="original",
 ):
     f = db.film
+    check_language(f, subtitle_lang)
+    if "origin" in f.data:
+        from .project import verify_origin
+
+        verify_origin(f)
     sim = backend in ("sim", "loop")
     require(voices in ("guide", "system"), "VOICE", "模拟人声参数不正确")
     keys = f.scope(chapter)
@@ -377,6 +434,7 @@ def edit(
         burn=burn and (spoken or any(f.shots[k].get("caption") for k in keys)),
         duck=spoken and "music" in f.tracks,
         rehearsal=sim,
+        stems=stems,
     )
     require(caps["ok"], "TOOL_MISSING", f"剪辑环境缺少 {caps['missing']}")
     takes = media_for_cut(db, backend, keys)
@@ -392,6 +450,8 @@ def edit(
             "burn": bool(burn),
             "otio": bool(otio),
             "voices": voices,
+            "stems": bool(stems),
+            "subtitle_lang": subtitle_lang,
             "tools": caps["tools"],
             "font": font if burn else None,
             "host": caps["platform"],
@@ -402,6 +462,10 @@ def edit(
         verified = _reuse(db, backend, chapter, signature)
         if verified:
             return verified
+    if otio:
+        from .timeline import require_otio
+
+        require_otio()
     post_inputs = {}
     for key in keys:
         if f.shots[key]["speech"]["mode"] == "native":
@@ -413,7 +477,7 @@ def edit(
     tracks = _soundtracks(f)
     for item in tracks.values():
         post_inputs[item["file"].relative_to(f.root).as_posix()] = item["sha256"]
-    size = (SIZES if sim else ASPECTS)[f.data["aspect"]]
+    size = f.canvas(sim)
     edl.update(
         backend=backend,
         size=list(size),
@@ -427,27 +491,11 @@ def edit(
         final = work / "out"
         final.mkdir()
         bus, missing = _speech(f, edl, work, sim, voices, post_inputs)
-        subtitles, caption_issues, edl["text_style"] = arrange(cues(edl), size, f.policy["max_edit_cps"])
-        edl["captions"] = [
-            {
-                k: c[k]
-                for k in ("shot", "start", "end", "text", "timing", "page", "pages", "boundary")
-                if k in c
-            }
-            for c in subtitles
-        ]
+        effects = effect_bus(f, edl, work, post_inputs)
+        subtitles, caption_issues = write_tracks(f, edl, size, final, subtitle_lang)
         missing.extend(caption_issues)
-        if subtitles:
-            if burn and not font and any(re.search(r"[\u4e00-\u9fff]", c["text"]) for c in subtitles):
-                raise StudioError("FONT", "缺少可验证的中文字体，请安装后重试或使用独立字幕")
-            captions = srt(subtitles)
-            put_text(final / "captions.srt", captions)
-            if burn:
-                # Escape override tags in the private burn-in copy.
-                put_text(
-                    work / "captions.srt",
-                    captions.replace("{", "｛").replace("}", "｝").replace("\\", "＼"),
-                )
+        if burn and subtitles:
+            burn_copy(work, subtitles, font)
         settings = {
             "backend": backend,
             "size": size,
@@ -458,13 +506,16 @@ def edit(
         conform = Conform(f.root, edl["clips"], work, settings, mib=cache_mib, progress=progress)
 
         def render_shot(e):
-            return _segment(inside(f.root, e["path"]), e, size, work, sim, f.policy)
+            return _segment(inside(f.root, e["path"]), e, size, work, sim, f.policy, f)
 
         (merged, frames, *_), levels = conform.render(render_shot, _merge)
         require(frames == edl["frames"], "FRAMES", "内部时间轴长度不一致")
         out = final / "film.mp4"
-        _master(merged, bus, tracks, edl, out, burn and subtitles, font or "Arial", work)
-        expected = sum(e["line"]["mode"] != "mute" for e in edl["clips"])
+        _master(merged, bus, tracks, edl, out, burn and subtitles, font or "Arial", work, effects, stems)
+        active_audio = [
+            e for e in edl["clips"] if e["line"]["mode"] != "mute" and not e.get("raw_silent")
+        ]
+        expected = sum("origin" not in e for e in active_audio)
         report = check_master(
             out,
             frames,
@@ -472,9 +523,23 @@ def edit(
             levels,
             f.policy,
             expected_measures=expected,
-            needs_sound=bool(expected or tracks),
+            needs_sound=bool(active_audio or tracks or bus or effects),
         )
+        report["stems"] = {}
+        for label, name in edl["stems"].items():
+            stem = probe(final / name, count=True)
+            count = round((stem["a_seconds"] or 0) * 48000)
+            require(
+                stem["audio"] == "flac"
+                and stem["channels"] == 2
+                and stem["hz"] == 48000
+                and count == frames * SAMPLES,
+                "STEM_DURATION",
+                f"{name} 格式或时长不符",
+            )
+            report["stems"][label] = {"samples": count, "sample_rate": 48000, "channels": 2}
         report["picture"] = scan_picture(merged, edl)
+        report["waveform"] = waveform(out, frames)
         report["voice_windows"], voice_problems = scan_native(f.root, edl)
         report["issues"] = sorted(
             set(report["issues"] + missing + report["picture"]["issues"] + voice_problems)
@@ -498,6 +563,8 @@ def edit(
             "files": files,
             "chapter": chapter,
             "technical": report["verdict"],
+            "subtitle_lang": subtitle_lang,
+            "stems": edl["stems"],
             "issues": report["issues"],
             "frames": frames,
             "takes": {k: r["id"] for k, r in takes.items()},
